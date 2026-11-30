@@ -48,7 +48,7 @@
     "test:pi-versions": "node --test test/pi-versions.test.js"
   },
   "dependencies": {
-    "@opencode/codemode": "2.3.0 || 2.4.2",
+    "@opencode/codemode": "2.3.0 || 2.4.3",
     "acorn": "8.15.0",
     "effect": "4.1.0"
   },

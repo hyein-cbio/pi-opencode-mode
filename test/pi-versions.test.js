@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { baseline } from "../codemode-versions.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const supportedVersions = ["0.99.0", "1.5.0"];
+const supportedVersions = ["0.99.0", "1.7.0"];
 const selected = process.env.PI_OPENCODE_TEST_VERSION;
 assert.ok(!selected || supportedVersions.includes(selected), `PI_OPENCODE_TEST_VERSION must be one of ${supportedVersions.join(", ")}`);
 const versions = selected ? [selected] : supportedVersions;

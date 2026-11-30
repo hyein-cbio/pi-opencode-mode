@@ -189,3 +189,31 @@ test("row caches and injected keybinding hints are isolated", () => {
   text(renderers.renderCall({ code: "return 1;" }, theme, a));
   assert.match(text(b.lastComponent, 80), /EXPAND_B/);
 });
+
+test("cached container treats rendered line arrays as read-only across reuse, updates, and invalidate", () => {
+  const { renderers } = instrument();
+  const callCtx = context();
+  const callComponent = renderers.renderCall({ code: "return 42;" }, theme, callCtx);
+  callCtx.lastComponent = callComponent;
+  const firstCallLines = Object.freeze(callComponent.render(80));
+  const secondCallLines = callComponent.render(80);
+  assert.deepEqual(secondCallLines, firstCallLines);
+  assert.match(renderers.renderCall({ code: "return 99;" }, theme, callCtx).render(80).join("\n"), /return 99;/);
+  assert.match(firstCallLines.join("\n"), /return 42;/);
+
+  const resultCtx = context();
+  const res = value("line1\nline2\nline3\nline4\nline5\nline6", {
+    calls: [{ name: "read", args: '{"path":"a"}', status: "ok", durationMs: 5 }],
+    durationMs: 10,
+  });
+  const resultComponent = renderers.renderResult(res, { expanded: false, isPartial: false }, theme, resultCtx);
+  resultCtx.lastComponent = resultComponent;
+  const firstResultLines = Object.freeze(resultComponent.render(80));
+  const secondResultLines = resultComponent.render(80);
+  assert.deepEqual(secondResultLines, firstResultLines);
+  resultComponent.invalidate();
+  res.content[0].text = "updated";
+  const updatedLines = renderers.renderResult(res, { expanded: true, isPartial: false }, theme, resultCtx).render(80);
+  assert.match(updatedLines.join("\n"), /updated/);
+  assert.match(firstResultLines.join("\n"), /more lines/);
+});

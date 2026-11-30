@@ -18,7 +18,7 @@ NODE_IMAGES = {
     MINIMUM_NODE: "node:22.19.0-bookworm-slim",
     LATEST_NODE: "node:24-bookworm-slim",
 }
-PI_VERSIONS = ("0.99.0", "1.5.0")  # Minimum and locked Pi/TUI pairs.
+PI_VERSIONS = ("0.99.0", "1.7.0")  # Minimum and locked Pi/TUI pairs.
 EXACT_VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", re.ASCII)
 app = modal.App("pi-opencode-mode-ci")
 

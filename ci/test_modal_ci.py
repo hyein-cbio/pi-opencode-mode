@@ -20,9 +20,9 @@ class ModalCITests(unittest.TestCase):
         for node, target in (("22.19.0", "test_node22"), ("24.x", "test_node24")):
             with self.subTest(node=node), patch.object(ci, target) as function:
                 ci.run_tests(node, "0.99.0")
-                ci.run_tests(node, "1.5.0", "9.8.7")
+                ci.run_tests(node, "1.7.0", "9.8.7")
                 self.assertEqual([call.args for call in function.remote.call_args_list],
-                                 [("0.99.0", ""), ("1.5.0", "9.8.7")])
+                                 [("0.99.0", ""), ("1.7.0", "9.8.7")])
 
     def test_endpoints_match_the_lockfile_and_minimum_pi(self):
         manifest = ci.json.loads((ci.ROOT / "package.json").read_text())
@@ -36,8 +36,8 @@ class ModalCITests(unittest.TestCase):
             self.assertEqual(packages[f"node_modules/{package}"]["version"], ci.PI_VERSIONS[1])
 
     def test_matrix_resolves_once_and_uses_node24_only_for_latest(self):
-        baseline = [(node, pi, "") for node in ("22.19.0", "24.x") for pi in ("0.99.0", "1.5.0")]
-        latest = [("24.x", pi, "9.8.7") for pi in ("0.99.0", "1.5.0")]
+        baseline = [(node, pi, "") for node in ("22.19.0", "24.x") for pi in ("0.99.0", "1.7.0")]
+        latest = [("24.x", pi, "9.8.7") for pi in ("0.99.0", "1.7.0")]
         for latest_only in (False, True):
             with self.subTest(latest_only=latest_only), patch.object(ci, "run_tests") as run:
                 with patch.object(ci, "resolve_latest") as resolve, patch.object(ci, "report_latest") as report:
@@ -57,7 +57,7 @@ class ModalCITests(unittest.TestCase):
 
     def test_matrix_finishes_other_cells_and_propagates_failure(self):
         def cell(node, pi, codemode):
-            if (node, pi, codemode) in (("22.19.0", "0.99.0", ""), ("24.x", "1.5.0", "9.8.7")):
+            if (node, pi, codemode) in (("22.19.0", "0.99.0", ""), ("24.x", "1.7.0", "9.8.7")):
                 raise RuntimeError("cell failed")
         with patch.object(ci, "run_tests", side_effect=cell) as run, patch.object(ci, "resolve_latest") as resolve:
             resolve.remote.return_value = "9.8.7"
@@ -65,7 +65,7 @@ class ModalCITests(unittest.TestCase):
                 ci.matrix()
             self.assertEqual(run.call_count, 6)
             self.assertIn("Node 22.19.0 / Pi 0.99.0 / CodeMode 2.3.0 (locked)", str(failure.exception))
-            self.assertIn("Node 24.x / Pi 1.5.0 / CodeMode 9.8.7 (npm latest)", str(failure.exception))
+            self.assertIn("Node 24.x / Pi 1.7.0 / CodeMode 9.8.7 (npm latest)", str(failure.exception))
 
     def test_lookup_failure_does_not_report_or_fall_back_to_the_locked_version(self):
         for entry in (ci.matrix, ci.latest):
@@ -78,9 +78,9 @@ class ModalCITests(unittest.TestCase):
                 report.assert_not_called()
 
     def test_reject_invalid_inputs_before_dispatch(self):
-        for args in (("26.x", "1.5.0"), ("24.x", "0.1.0"), ("24.x", "1.5.0", "latest"),
-                     ("24.x", "1.5.0", "2.3.0\n"), ("24.x", "1.5.0", "2.3.0-rc.1"),
-                     ("24.x", "1.5.0", "2.3.0+custom")):
+        for args in (("26.x", "1.7.0"), ("24.x", "0.1.0"), ("24.x", "1.7.0", "latest"),
+                     ("24.x", "1.7.0", "2.3.0\n"), ("24.x", "1.7.0", "2.3.0-rc.1"),
+                     ("24.x", "1.7.0", "2.3.0+custom")):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 ci.run_tests(*args)
 
@@ -88,12 +88,12 @@ class ModalCITests(unittest.TestCase):
         for codemode in ("", "9.8.7"):
             with self.subTest(codemode=codemode), patch.object(ci.subprocess, "run") as run:
                 with patch.dict(os.environ, {"PI_OPENCODE_CODEMODE_VERSION": "stale"}):
-                    ci._run_tests("1.5.0", codemode)
+                    ci._run_tests("1.7.0", codemode)
                 call = run.call_args
                 self.assertEqual(call.args[0], ["npm", "run", "test:pi-versions"])
                 self.assertTrue(call.kwargs["check"])
                 self.assertEqual(call.kwargs["cwd"], "/workspace")
-                self.assertEqual(call.kwargs["env"]["PI_OPENCODE_TEST_VERSION"], "1.5.0")
+                self.assertEqual(call.kwargs["env"]["PI_OPENCODE_TEST_VERSION"], "1.7.0")
                 self.assertEqual(call.kwargs["env"].get("PI_OPENCODE_CODEMODE_VERSION"), codemode or None)
         failure = subprocess.CalledProcessError(1, "npm test")
         with patch.object(ci.subprocess, "run", side_effect=failure) as run, self.assertRaises(subprocess.CalledProcessError):
@@ -129,7 +129,7 @@ class ModalCITests(unittest.TestCase):
                     ci.latest()
             self.assertEqual(output.read_text(), "existing=value\nversion=9.8.7\n")
             self.assertIn("@opencode/codemode@9.8.7", summary.read_text())
-            self.assertIn("Node 24.x with Pi/TUI 0.99.0 and 1.5.0", summary.read_text())
+            self.assertIn("Node 24.x with Pi/TUI 0.99.0 and 1.7.0", summary.read_text())
 
     def test_source_upload_allowlist(self):
         image = MagicMock()

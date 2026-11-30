@@ -5,7 +5,7 @@
 - Node.js **>= 22.19.0** for CodeMode **2.3.0**; use **Node.js >= 24** for
   npm latest, which currently depends on `psychoscript`.
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. CI covers the
-  minimum **0.99.0** and the locked **1.5.0** pair, not every Pi release.
+  minimum **0.99.0** and the locked **1.7.0** pair, not every Pi release.
 - The [`package.json`](package.json) dependency records the only two runtime
   endpoints: the locked legacy baseline and the latest verified release. The
   installer and runtime read both from this declaration. CI resolves npm
@@ -13,14 +13,14 @@
 
 ## Default development baseline and host security
 
-The default `npm ci` tree locks matching **Pi/TUI 1.5.0**. CI also tests the
+The default `npm ci` tree locks matching **Pi/TUI 1.7.0**. CI also tests the
 minimum Pi/TUI **0.99.0** without narrowing the public **>= 0.99.0, < 2.0.0**
 peer range.
 The checkout lockfile uses CodeMode **2.3.0** as the baseline. The installer
 saves an exact selected version in a private npm project; the extension's npm
 range allows that selection, and its runtime allowlist gates guest execution.
-Effect **4.1.0**, Acorn **8.15.0**, and the default Pi/TUI lockfile are
-unchanged. CodeMode 2.4.x moves the interpreter into its `psychoscript` dependency,
+Effect **4.1.0** and Acorn **8.15.0** remain exact pins matching `@opencode/codemode`.
+CodeMode 2.4.x moves the interpreter into its `psychoscript` dependency,
 which declares **Node.js >= 24**. CI runs with `engine-strict` enabled and
 does not run the npm-latest lane on Node 22.
 
@@ -66,7 +66,7 @@ To use the SDK installed by `npm ci`:
 PI_OPENCODE_SDK="$PWD/node_modules/@earendil-works/pi-coding-agent" npm test
 ```
 
-Expected result: **130 passed, 0 skipped**, including SDK sessions and the
+Expected result: **141 passed, 0 skipped**, including SDK sessions and the
 CodeMode version and serialization regressions. To run only the session suite:
 
 ```sh
@@ -88,7 +88,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 1. Copies only package files, the lockfile, and tests into a unique temp directory.
 2. Runs `npm ci --ignore-scripts` and verifies that the installed Pi/TUI
-   (**1.5.0**) and CodeMode (**2.3.0**) match the lockfile.
+   (**1.7.0**) and CodeMode (**2.3.0**) match the lockfile.
 3. Runs `npm audit --audit-level=moderate` on that default tree, **including
    peers**, before any override.
 4. Installs the exact Pi/TUI and CodeMode versions if they differ from the
@@ -99,7 +99,7 @@ This opt-in command installs from npm. For each supported baseline it:
 6. Removes the temp directory in `finally`, even on failure.
 
 It does not alter the source checkout's dependencies or personal Pi settings.
-By default, the command tests the **0.99.0** and **1.5.0** Pi/TUI pairs with
+By default, the command tests the **0.99.0** and **1.7.0** Pi/TUI pairs with
 locked CodeMode **2.3.0**. To select one Pi endpoint or check npm latest
 (on Node 24):
 
@@ -121,8 +121,8 @@ checked once per full run, not in every cell.
 
 | Trigger | CodeMode | Node | Pi/TUI | Full-suite cells |
 | --- | --- | --- | --- | ---: |
-| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, 1.5.0 | 4 |
-| Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, 1.5.0 | 2 |
+| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, 1.7.0 | 4 |
+| Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, 1.7.0 | 2 |
 
 A push runs six cells in one wave. If npm latest is already the baseline,
 it skips the duplicate cells. The weekly check runs only the two latest cells
@@ -170,6 +170,48 @@ modal run ci/modal_ci.py::latest
 The last command only resolves npm latest. The matrix logs the resolved version
 and records it in the GitHub job summary. The single-cell entrypoint also
 accepts `--codemode-version <exact version>` for an explicit test on Node 24.
+
+### CodeMode 2.4.3 and Pi/TUI 1.7.0 verification — 2026-11-30
+
+The verified npm-latest CodeMode endpoint was updated from **2.4.2** to
+**2.4.3** (`@opencode/codemode@2.4.3`, whose published tarball differs from
+`2.4.2` only in `package.json` `"version"`, retaining exact `acorn@8.15.0`,
+`effect@4.1.0`, and `psychoscript@0.3.0`). The default development/test lockfile
+and CI upper endpoint were refreshed from matching **Pi/TUI 1.5.0** to
+**1.7.0** (bringing `undici@8.12.4` and the `pi-tui` 1.6.0+ cached
+read-only `Container.render()` contract, covered by a new regression in
+`test/renderer-performance.test.js`). The checkout lockfile stays on CodeMode
+**2.3.0**, Effect **4.1.0**, Acorn **8.15.0**, TypeBox **1.3.27**, and public
+peer range **>= 0.99.0, < 2.0.0**.
+
+On macOS arm64 with `NPM_CONFIG_ENGINE_STRICT=true`:
+
+- Default `npm ci --ignore-scripts`, full `npm audit --audit-level=moderate`,
+  and `npm audit --omit=peer --audit-level=moderate` all reported **0**
+  vulnerabilities. The extension and CodeMode resolved a single shared
+  `effect@4.1.0` module instance in both the locked **2.3.0** tree and the
+  installed **2.4.3** tree.
+- Local `npm test` without `PI_OPENCODE_SDK` on Node **22.23.1** passed **128**
+  tests with **1** expected skip (`isolated real Pi SDK session`). With
+  `PI_OPENCODE_SDK` set to the isolated `1.7.0` SDK, all **141** tests passed
+  with **0** skips.
+- Clean-copy matrix (`npm run test:pi-versions`) passed all **6** local cells
+  with **141 passed, 0 failed, 0 skipped** per cell (and passed the default
+  Pi/TUI **1.7.0** moderate/high audit before each override):
+  - Node **22.23.1** × CodeMode **2.3.0** (locked) × Pi/TUI **0.99.0**, **1.7.0**
+  - Node **26.13.1** × CodeMode **2.3.0** (locked) × Pi/TUI **0.99.0**, **1.7.0**
+  - Node **26.13.1** × CodeMode **2.4.3** × Pi/TUI **0.99.0**, **1.7.0**
+- Packed installer smoke tests on Node **26.13.1** (`absent → 2.4.3`,
+  `2.3.0 → 2.3.0`, `2.3.1 → 2.4.3`) loaded each installed copy through Pi's
+  `DefaultResourceLoader`, verified a single shared `effect@4.1.0` instance,
+  and confirmed expected custom `toJSON()` behavior on both endpoints.
+- Python CI dispatcher tests (`python -m unittest discover -s ci -p 'test_*.py'`)
+  passed **12** tests; `npm pack --dry-run --json` listed the **13** expected
+  package files.
+
+These are local macOS arm64 results on Node **22.23.1** and **26.13.1**;
+hosted Modal CI on Node **22.19.0** and **24.x** (Linux) and live-model/TUI
+walkthroughs are not covered by these local runs.
 
 ### Installer and CodeMode 2.4.2 verification
 
