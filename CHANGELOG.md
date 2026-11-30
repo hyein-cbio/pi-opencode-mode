@@ -6,12 +6,15 @@
   alongside the locked **2.3.0** baseline (`2.4.3` differs from `2.4.2` only in
   its package version, retaining exact `acorn@8.15.0`, `effect@4.1.0`, and
   `psychoscript@0.3.0`).
-- Refresh the default development/test lockfile and CI upper host endpoint from
-  matching Pi/TUI **1.5.0** to **1.7.0** (including `undici@8.12.4`), while
-  keeping the public **>= 0.99.0, < 2.0.0** peer compatibility range, Effect
-  **4.1.0**, Acorn **8.15.0**, and TypeBox **1.3.27** unchanged. Add a renderer
-  regression verifying `CachedContainer` treats `Container.render()` line arrays
-  as read-only under `pi-tui` 1.6.0+.
+- Refresh the default development/test lockfile from matching Pi/TUI **1.5.0**
+  to **1.7.0** (including `undici@8.12.4`), while keeping the public
+  **>= 0.99.0, < 2.0.0** peer compatibility range, Effect **4.1.0**, Acorn
+  **8.15.0**, and TypeBox **1.3.27** unchanged. Derive the upper Pi/TUI test
+  endpoint from `package-lock.json` instead of hard-coding it, allow
+  `PI_OPENCODE_TEST_VERSION` to test any exact stable version in
+  `>=0.99.0 <2.0.0`, resolve npm `latest` Pi/TUI alongside CodeMode in Modal CI,
+  and add a renderer regression verifying `CachedContainer` treats
+  `Container.render()` line arrays as read-only under `pi-tui` 1.6.0+.
 - Add an opt-in installer that checks for an existing CodeMode runtime before
   dependency resolution. It saves exactly **2.3.0** if it finds **2.3.0 or
   older**, or the exact npm **latest** version otherwise, if verified. An

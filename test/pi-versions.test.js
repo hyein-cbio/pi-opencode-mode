@@ -8,15 +8,26 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { baseline } from "../codemode-versions.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const supportedVersions = ["0.99.0", "1.7.0"];
-const selected = process.env.PI_OPENCODE_TEST_VERSION;
-assert.ok(!selected || supportedVersions.includes(selected), `PI_OPENCODE_TEST_VERSION must be one of ${supportedVersions.join(", ")}`);
-const versions = selected ? [selected] : supportedVersions;
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const rootLock = JSON.parse(await readFile(join(root, "package-lock.json"), "utf8"));
+const exactStable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
+function isSupportedPiVersion(value) {
+  const match = exactStable.exec(value ?? "");
+  if (!match) return false;
+  const [major, minor] = match.slice(1).map(Number);
+  return major === 1 || (major === 0 && minor >= 99);
+}
+const lockedPi = rootLock.packages["node_modules/@earendil-works/pi-coding-agent"].version;
+assert.ok(isSupportedPiVersion(lockedPi), `locked Pi version must be within >=0.99.0 <2.0.0: ${lockedPi}`);
+const defaultVersions = [...new Set(["0.99.0", lockedPi])];
+const selected = process.env.PI_OPENCODE_TEST_VERSION;
+assert.ok(selected === undefined || isSupportedPiVersion(selected),
+  "PI_OPENCODE_TEST_VERSION must be an exact stable version within >=0.99.0 <2.0.0");
+const versions = selected ? [selected] : defaultVersions;
 // The dispatcher resolves npm latest once. Never accept a tag/range or
 // silently use the lockfile when an explicit override is malformed.
 const override = process.env.PI_OPENCODE_CODEMODE_VERSION;
-assert.ok(override === undefined || /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/u.test(override),
+assert.ok(override === undefined || exactStable.test(override),
   "PI_OPENCODE_CODEMODE_VERSION must be an exact stable version, not a tag/range or empty value");
 const codeModePath = "node_modules/@opencode/codemode";
 

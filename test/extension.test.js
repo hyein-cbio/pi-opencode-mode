@@ -35,8 +35,14 @@ test("package is one OpenCode-backed pi extension", () => {
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[""].version, pkg.version);
   assert.deepEqual(lock.packages[""].dependencies, pkg.dependencies);
+  const lockedPi = lock.packages["node_modules/@earendil-works/pi-coding-agent"].version;
+  const piMatch = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u.exec(lockedPi);
+  assert.ok(piMatch, `default test host must be an exact stable version: ${lockedPi}`);
+  const [piMajor, piMinor] = piMatch.slice(1).map(Number);
+  assert.ok(piMajor === 1 || (piMajor === 0 && piMinor >= 99), `default test host must stay inside >=0.99.0 <2.0.0: ${lockedPi}`);
+  assert.notEqual(lockedPi, "0.99.0", "default test host stays current independently of the minimum compatibility endpoint");
   for (const name of ["pi-coding-agent", "pi-tui"]) {
-    assert.equal(lock.packages[`node_modules/@earendil-works/${name}`].version, "1.7.0", "default test host stays current independently of legacy compatibility cases");
+    assert.equal(lock.packages[`node_modules/@earendil-works/${name}`].version, lockedPi, "default test host uses matching Pi/TUI versions");
     assert.equal(pkg.peerDependencies[`@earendil-works/${name}`], ">=0.99.0 <2.0.0", "default lockfile refresh must not narrow public compatibility");
   }
   assert.ok(changelog.includes(`## ${pkg.version} —`), "document the package version");

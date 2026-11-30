@@ -295,7 +295,7 @@ The historical `selectCodemodeRoute` helper and `ROUTE_LIMITS` alias remain for 
 - Raw LF/CR inside ordinary quoted JS strings is invalid: use a JS `\n` escape, or `\\n` when embedding that source in a JSON `code` string. Heredoc text, Korean, and `/` inside a correctly escaped string are data, not unsupported JS syntax. Preflight does not automatically repair escaping.
 - Results include the compatibility outcome in `details.preflight`. `details.route` is retained as legacy metadata, not an executed dispatch, a guarantee that native is available, or a recommendation for invalid source. Once OpenCode execution starts, any failure stays an OpenCode failure: **no automatic fallback, retry, or replay**, since host tools may already have produced effects.
 
-The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions. Pi **0.99.0** introduced the callable-tool context required by this extension. CI tests that minimum and the locked **1.7.0** pair on Node **22.19.0** and **24.x** with CodeMode **2.3.0**, then tests npm `latest` on Node **24.x** with the same two Pi pairs. Intermediate Pi versions remain within the peer range but are not tested individually. See [Modal-backed CI](TESTING.md#modal-backed-ci).
+The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions. Pi **0.99.0** introduced the callable-tool context required by this extension. CI tests that minimum and the locked **1.7.0** pair on Node **22.19.0** and **24.x** with CodeMode **2.3.0**, then tests npm `latest` CodeMode on Node **24.x** with **0.99.0** and the current npm `latest` Pi/TUI pair within `>=0.99.0 <2.0.0`. Intermediate Pi versions remain within the peer range but are not tested individually. See [Modal-backed CI](TESTING.md#modal-backed-ci).
 
 ## CodeMode runtime version and tool input serialization
 
@@ -420,8 +420,10 @@ peers alone does not establish that an installed Pi host is safe.
 `npm run test:pi-versions` is a separate, **network/install-enabled** compatibility
 matrix. Each disposable copy first installs and audits the default lockfile
 (failing on moderate/high findings), then uses the exact Pi/TUI pair for that
-cell without saving overrides. By default it uses CodeMode **2.3.0** with
-Pi/TUI **0.99.0** and **1.7.0**. On Node 24, set
+cell without saving overrides. By default it derives the upper Pi/TUI endpoint
+from `package-lock.json` (**1.7.0**) and tests **0.99.0** and that locked pair
+with CodeMode **2.3.0**. Set `PI_OPENCODE_TEST_VERSION` to any exact stable
+Pi/TUI version in `>=0.99.0 <2.0.0`, and on Node 24 set
 `PI_OPENCODE_CODEMODE_VERSION` to the exact npm `latest` version to verify that
 endpoint. The harness does not audit-fix the legacy fixtures. See
 [TESTING.md](TESTING.md) for reproduction commands and coverage limits.

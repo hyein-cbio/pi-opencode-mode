@@ -4,8 +4,10 @@
 
 - Node.js **>= 22.19.0** for CodeMode **2.3.0**; use **Node.js >= 24** for
   npm latest, which currently depends on `psychoscript`.
-- Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. CI covers the
-  minimum **0.99.0** and the locked **1.7.0** pair, not every Pi release.
+- Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
+  matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
+  (**1.7.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
+  dynamically within `>=0.99.0 <2.0.0` rather than hard-coding an upper Pi pin.
 - The [`package.json`](package.json) dependency records the only two runtime
   endpoints: the locked legacy baseline and the latest verified release. The
   installer and runtime read both from this declaration. CI resolves npm
@@ -99,12 +101,15 @@ This opt-in command installs from npm. For each supported baseline it:
 6. Removes the temp directory in `finally`, even on failure.
 
 It does not alter the source checkout's dependencies or personal Pi settings.
-By default, the command tests the **0.99.0** and **1.7.0** Pi/TUI pairs with
-locked CodeMode **2.3.0**. To select one Pi endpoint or check npm latest
-(on Node 24):
+By default, the command reads the locked Pi/TUI version from `package-lock.json`
+(**1.7.0**) and tests **0.99.0** and that pair with locked CodeMode **2.3.0**.
+`PI_OPENCODE_TEST_VERSION` accepts any exact stable Pi/TUI version in
+`>=0.99.0 <2.0.0`. To test a specific Pi version or check npm latest (on Node 24):
 
 ```sh
 PI_OPENCODE_TEST_VERSION=0.99.0 npm run test:pi-versions
+latest_pi=$(npm view @earendil-works/pi-coding-agent@latest version --registry=https://registry.npmjs.org/ --prefer-online) &&
+  PI_OPENCODE_TEST_VERSION="$latest_pi" npm run test:pi-versions
 latest=$(npm view @opencode/codemode@latest version --registry=https://registry.npmjs.org/ --prefer-online) &&
   PI_OPENCODE_CODEMODE_VERSION="$latest" npm run test:pi-versions
 ```
@@ -121,14 +126,17 @@ checked once per full run, not in every cell.
 
 | Trigger | CodeMode | Node | Pi/TUI | Full-suite cells |
 | --- | --- | --- | --- | ---: |
-| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, 1.7.0 | 4 |
-| Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, 1.7.0 | 2 |
+| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.7.0) | 4 |
+| Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, exact npm `latest` (`>=0.99.0 <2.0.0`) | 2 |
 
-A push runs six cells in one wave. If npm latest is already the baseline,
-it skips the duplicate cells. The weekly check runs only the two latest cells
-and detects upstream changes even without a repository push. Lookup/install
-failures and runtime refusals fail the check; after dispatch any other cells
-are allowed to finish. The former duplicate bot-PR workflow is retired.
+A push runs up to six cells in one wave. If npm latest matches both the
+CodeMode baseline and the locked Pi/TUI version, it skips duplicate cells; if
+only Pi/TUI advances beyond the lockfile while CodeMode equals the baseline, it
+adds one Node 24 cell for the newer Pi/TUI pair. The weekly check runs only the
+two latest cells and detects upstream changes in both CodeMode and Pi even
+without a repository push. Lookup/install failures, out-of-range Pi majors, and
+runtime refusals fail the check; after dispatch any other cells are allowed to
+finish. The former duplicate bot-PR workflow is retired.
 
 Each Modal test function has 1 CPU, 2 GiB memory, a ten-minute timeout and no
 retries. GitHub allows 25 minutes for the job including image setup. Only
@@ -206,7 +214,7 @@ On macOS arm64 with `NPM_CONFIG_ENGINE_STRICT=true`:
   `DefaultResourceLoader`, verified a single shared `effect@4.1.0` instance,
   and confirmed expected custom `toJSON()` behavior on both endpoints.
 - Python CI dispatcher tests (`python -m unittest discover -s ci -p 'test_*.py'`)
-  passed **12** tests; `npm pack --dry-run --json` listed the **13** expected
+  passed **13** tests; `npm pack --dry-run --json` listed the **13** expected
   package files.
 
 These are local macOS arm64 results on Node **22.23.1** and **26.13.1**;
