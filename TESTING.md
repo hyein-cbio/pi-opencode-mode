@@ -37,8 +37,8 @@ PI_OPENCODE_SDK="$PWD/node_modules/@earendil-works/pi-coding-agent" npm test
 The matrix harness runs this audit gate immediately after its clean default
 install and before replacing Pi/TUI with an older pair. Moderate/high findings
 fail that default-baseline check. It does not audit or automatically fix the
-intentionally old compatibility tree after the override. No `audit fix`,
-transitive dependency override or minimum-peer increase is used to hide alerts.
+intentionally old compatibility tree after the override. The checkout pins the
+patched transitive versions described in [SECURITY.md](SECURITY.md).
 
 An unbundled peer is not necessarily harmless: users running a vulnerable host
 can still be affected. Recommend an up-to-date matching Pi/TUI pair within the
@@ -117,6 +117,25 @@ latest=$(npm view @opencode/codemode@latest version --registry=https://registry.
 `PI_OPENCODE_CODEMODE_VERSION` must be an exact stable version. An unverified
 value is installed into a disposable copy and rejected at the runtime gate,
 before the full suite. CI does not substitute the baseline on failure.
+
+## Isolated installation security checks
+
+On Node.js 24 or later, with access to the npm registry:
+
+```sh
+npm run test:install-security
+```
+
+The test creates disposable projects and Pi settings directories. It audits
+`npm ci` with peers, checks the exact versions that Pi and Pi MCP resolve,
+and runs a small extension smoke test through the Pi SDK. It packs the local
+extension and repeats the smoke test after a normal `pi install` and after
+running the packed installer. For these two runs it audits each managed
+extension tree and reports the separate Pi host's audit and resolved versions.
+The separate host uses the upstream package without the checkout's overrides,
+so its known advisories are reported without failing the extension tests.
+The installer uses the checkout as `--from` to exercise the locked CodeMode
+selection independently of changes to the npm `latest` tag.
 
 ## Modal-backed CI
 

@@ -7,16 +7,27 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes and release history.
 
 ## Host dependency security
 
-Use an up-to-date, matching Pi/TUI pair within the supported range. The default
-source-checkout development/test lockfile selects **1.5.0**; the **0.99.0 /
-1.3.0 / 1.4.0** matrix is retained only for compatibility testing. Passing an
-older SDK's functional tests is not an endorsement of its dependency security.
+The default source-checkout lockfile selects matching Pi/TUI **1.7.0**.
+The checkout's npm overrides select `minimatch@11.0.8` for Pi's exact
+`11.0.3` dependency and preserve `cross-spawn@7.1.2`. Run `npm audit` after
+`npm ci` to check the complete checkout dependency tree, including peers.
 
-Pi peers are not bundled in this extension's tarball, but a vulnerable Pi host
-can still affect an actual installation. Update the host independently; the
-broad peer range describes API compatibility, not a security-support promise
-for every older host. Audit the full default tree after `npm ci`, not only the
-non-peer subset. Audit results cover known advisories, not all security risks.
+Pi 1.7.0 still declares `minimatch@11.0.3`. The advisories covering that release
+are [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), and
+[GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75).
+Version `11.0.8` is the first minimatch release containing all three fixes.
+
+npm applies overrides from the root project. With Pi 1.7.0, both the normal
+Pi npm install and this extension's installer use `--legacy-peer-deps` in
+separate extension trees. An audit of either tree covers its dependencies.
+The installed Pi SDK and the prebuilt Pi CLI bundle get their code from the
+host distribution. In particular, a checkout override updates the resolved
+SDK dependency and leaves the `minimatch` code embedded in Pi's CLI intact.
+Full host remediation depends on an upstream Pi release that updates the
+SDK dependency and rebuilds the CLI with the fix. Update the matching Pi/TUI
+pair independently when that release is available. The supported peer range
+describes API compatibility, including the older Pi versions used for testing.
 
 ## Reporting a vulnerability
 
