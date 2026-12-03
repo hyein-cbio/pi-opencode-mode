@@ -95,7 +95,7 @@ into your project.
 Requires **Node.js >= 22.19.0** for the locked source checkout, npm, Git, and **Pi >= 0.99.0, < 2.0.0** with a configured model/provider. Use **Node.js >= 24** with CodeMode 2.4.x. Check `node --version` and `pi --version`; if you are new to Pi, see its [quickstart](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md). In Pi, `/login` configures a provider and `/model` chooses a model. The extension does not need an OpenCode account or server; asking Pi to call it still uses your configured model.
 
 **Host security:** use an up-to-date, matching Pi/TUI pair within the supported
-range; the default development/test lockfile uses **1.7.0**. The older versions
+range; the default development/test lockfile uses **1.8.0**. The older versions
 in the compatibility matrix are not security recommendations. Peer dependencies
 are not bundled in this extension, but an existing vulnerable Pi installation
 can still affect you. Update Pi independently of this extension.
@@ -295,7 +295,7 @@ The historical `selectCodemodeRoute` helper and `ROUTE_LIMITS` alias remain for 
 - Raw LF/CR inside ordinary quoted JS strings is invalid: use a JS `\n` escape, or `\\n` when embedding that source in a JSON `code` string. Heredoc text, Korean, and `/` inside a correctly escaped string are data, not unsupported JS syntax. Preflight does not automatically repair escaping.
 - Results include the compatibility outcome in `details.preflight`. `details.route` is retained as legacy metadata, not an executed dispatch, a guarantee that native is available, or a recommendation for invalid source. Once OpenCode execution starts, any failure stays an OpenCode failure: **no automatic fallback, retry, or replay**, since host tools may already have produced effects.
 
-The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions. Pi **0.99.0** introduced the callable-tool context required by this extension. CI tests that minimum and the locked **1.7.0** pair on Node **22.19.0** and **24.x** with CodeMode **2.3.0**, then tests npm `latest` CodeMode on Node **24.x** with **0.99.0** and the current npm `latest` Pi/TUI pair within `>=0.99.0 <2.0.0`. Intermediate Pi versions remain within the peer range but are not tested individually. See [Modal-backed CI](TESTING.md#modal-backed-ci).
+The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions. Pi **0.99.0** introduced the callable-tool context required by this extension. CI tests that minimum and the locked **1.8.0** pair on Node **22.19.0** and **24.x** with CodeMode **2.3.0**, then tests npm `latest` CodeMode on Node **24.x** with **0.99.0** and the current npm `latest` Pi/TUI pair within `>=0.99.0 <2.0.0`. Intermediate Pi versions remain within the peer range but are not tested individually. See [Modal-backed CI](TESTING.md#modal-backed-ci).
 
 ## CodeMode runtime version and tool input serialization
 
@@ -412,7 +412,7 @@ PI_OPENCODE_SDK=/path/to/node_modules/@earendil-works/pi-coding-agent npm test
 
 Real-session tests use disposable directories, in-memory history/settings, scripted assistant streams, disabled model-network discovery, and safe in-memory stubs only. No personal resources, real model calls, or real mutation tools are used.
 
-The default development/test lockfile selects **Pi/TUI 1.7.0**, while the public
+The default development/test lockfile selects **Pi/TUI 1.8.0**, while the public
 peer compatibility range stays **>= 0.99.0, < 2.0.0**. After `npm ci`, use
 `npm audit` to check the entire default tree, including host peers; omitting
 peers alone does not establish that an installed Pi host is safe.
@@ -421,7 +421,7 @@ peers alone does not establish that an installed Pi host is safe.
 matrix. Each disposable copy first installs and audits the default lockfile
 (failing on moderate/high findings), then uses the exact Pi/TUI pair for that
 cell without saving overrides. By default it derives the upper Pi/TUI endpoint
-from `package-lock.json` (**1.7.0**) and tests **0.99.0** and that locked pair
+from `package-lock.json` (**1.8.0**) and tests **0.99.0** and that locked pair
 with CodeMode **2.3.0**. Set `PI_OPENCODE_TEST_VERSION` to any exact stable
 Pi/TUI version in `>=0.99.0 <2.0.0`, and on Node 24 set
 `PI_OPENCODE_CODEMODE_VERSION` to the exact npm `latest` version to verify that

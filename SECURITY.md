@@ -7,27 +7,32 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes and release history.
 
 ## Host dependency security
 
-The default source-checkout lockfile selects matching Pi/TUI **1.7.0**.
-The checkout's npm overrides select `minimatch@11.0.8` for Pi's exact
-`11.0.3` dependency and preserve `cross-spawn@7.1.2`. Run `npm audit` after
+The default source-checkout lockfile selects matching Pi/TUI **1.8.0**.
+That release depends on `cross-spawn@7.1.2` and `minimatch@11.0.9`, so the
+checkout no longer overrides either package. The lockfile keeps the previously
+resolved `standardwebhooks@1.3.0` under `@anthropic-ai/sdk`. A fresh Pi 1.8.0
+install instead resolves `standardwebhooks@1.4.1`, which depends on
+`@stablelib/ed25519@1.0.3`
+([GHSA-x3ff-w252-2g7j](https://github.com/advisories/GHSA-x3ff-w252-2g7j)).
+This package does not override that host dependency. Run `npm audit` after
 `npm ci` to check the complete checkout dependency tree, including peers.
 
-Pi 1.7.0 still declares `minimatch@11.0.3`. The advisories covering that release
-are [GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+Pi **1.7.0** and earlier 1.x releases still declare `cross-spawn@7.0.6` and
+`minimatch@11.0.3`. The cross-spawn advisory is
+[GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
+The minimatch advisories are
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
 [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), and
 [GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75).
-Version `11.0.8` is the first minimatch release containing all three fixes.
 
-npm applies overrides from the root project. With Pi 1.7.0, both the normal
-Pi npm install and this extension's installer use `--legacy-peer-deps` in
-separate extension trees. An audit of either tree covers its dependencies.
-The installed Pi SDK and the prebuilt Pi CLI bundle get their code from the
-host distribution. In particular, a checkout override updates the resolved
-SDK dependency and leaves the `minimatch` code embedded in Pi's CLI intact.
-Full host remediation depends on an upstream Pi release that updates the
-SDK dependency and rebuilds the CLI with the fix. Update the matching Pi/TUI
-pair independently when that release is available. The supported peer range
-describes API compatibility, including the older Pi versions used for testing.
+The public peer range stays **>= 0.99.0, < 2.0.0** for API compatibility,
+including the older Pi versions used for testing. Those older hosts are not
+patched by this package. A normal Pi npm install and this extension's
+installer use `--legacy-peer-deps` in separate extension trees. An audit of
+either tree covers its dependencies. The installed Pi SDK and the prebuilt
+Pi CLI bundle come from the host distribution, so a vulnerable host remains
+vulnerable until that host is updated to Pi 1.8.0 or newer and its CLI is
+rebuilt from those dependencies.
 
 ## Reporting a vulnerability
 

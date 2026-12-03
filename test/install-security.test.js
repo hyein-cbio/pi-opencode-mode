@@ -111,12 +111,17 @@ test("isolated installation and Pi host dependency security", { timeout: 300_000
   await Promise.all([...manifest.files, "package.json", "package-lock.json"].map((file) =>
     cp(join(root, file), join(checkout, file))));
 
-  await t.test("source checkout applies both overrides and passes the full audit", async () => {
+  await t.test("source checkout resolves Pi 1.8.0 patched dependencies and passes the full audit", async () => {
     npm(["ci", ...installFlags], checkout);
+    assert.equal(hostVersion, "1.8.0");
     assert.equal(await versionFrom(checkout, piName), hostVersion);
     assert.equal(await versionFrom(checkout, tuiName), hostVersion);
+    assert.equal((await json(join(checkout, "package.json"))).overrides, undefined);
     const sdk = join(checkout, "node_modules", piName);
-    await checkHost(sdk, "11.0.8", "7.1.2");
+    const sdkManifest = await json(join(sdk, "package.json"));
+    assert.equal(sdkManifest.dependencies.minimatch, "11.0.9");
+    assert.equal(sdkManifest.dependencies["cross-spawn"], "7.1.2");
+    await checkHost(sdk, "11.0.9", "7.1.2");
     audit(checkout, [0]);
     await checkExtension(sdk, checkout, work, baseline);
   });
