@@ -7,16 +7,32 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes and release history.
 
 ## Host dependency security
 
-Use an up-to-date, matching Pi/TUI pair within the supported range. The default
-source-checkout development/test lockfile selects **1.5.0**; the **0.99.0 /
-1.3.0 / 1.4.0** matrix is retained only for compatibility testing. Passing an
-older SDK's functional tests is not an endorsement of its dependency security.
+The default source-checkout lockfile selects matching Pi/TUI **1.8.0**.
+That release depends on `cross-spawn@7.1.2` and `minimatch@11.0.9`, so the
+checkout no longer overrides either package. The lockfile keeps the previously
+resolved `standardwebhooks@1.3.0` under `@anthropic-ai/sdk`. A fresh Pi 1.8.0
+install instead resolves `standardwebhooks@1.4.1`, which depends on
+`@stablelib/ed25519@1.0.3`
+([GHSA-x3ff-w252-2g7j](https://github.com/advisories/GHSA-x3ff-w252-2g7j)).
+This package does not override that host dependency. Run `npm audit` after
+`npm ci` to check the complete checkout dependency tree, including peers.
 
-Pi peers are not bundled in this extension's tarball, but a vulnerable Pi host
-can still affect an actual installation. Update the host independently; the
-broad peer range describes API compatibility, not a security-support promise
-for every older host. Audit the full default tree after `npm ci`, not only the
-non-peer subset. Audit results cover known advisories, not all security risks.
+Pi **1.7.0** and earlier 1.x releases still declare `cross-spawn@7.0.6` and
+`minimatch@11.0.3`. The cross-spawn advisory is
+[GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
+The minimatch advisories are
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), and
+[GHSA-hqmv-qgp3-jx75](https://github.com/advisories/GHSA-hqmv-qgp3-jx75).
+
+The public peer range stays **>= 0.99.0, < 2.0.0** for API compatibility,
+including the older Pi versions used for testing. Those older hosts are not
+patched by this package. A normal Pi npm install and this extension's
+installer use `--legacy-peer-deps` in separate extension trees. An audit of
+either tree covers its dependencies. The installed Pi SDK and the prebuilt
+Pi CLI bundle come from the host distribution, so a vulnerable host remains
+vulnerable until that host is updated to Pi 1.8.0 or newer and its CLI is
+rebuilt from those dependencies.
 
 ## Reporting a vulnerability
 

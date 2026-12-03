@@ -7,7 +7,8 @@
   its package version, retaining exact `acorn@8.15.0`, `effect@4.1.0`, and
   `psychoscript@0.3.0`).
 - Refresh the default development/test lockfile from matching Pi/TUI **1.5.0**
-  to **1.7.0** (including `undici@8.12.4`), while keeping the public
+  to **1.8.0** (`cross-spawn@7.1.2`, `minimatch@11.0.9`, and `undici@8.12.4`),
+  while keeping the previously locked `standardwebhooks@1.3.0` and the public
   **>= 0.99.0, < 2.0.0** peer compatibility range, Effect **4.1.0**, Acorn
   **8.15.0**, and TypeBox **1.3.27** unchanged. Derive the upper Pi/TUI test
   endpoint from `package-lock.json` instead of hard-coding it, allow

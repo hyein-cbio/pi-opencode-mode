@@ -6,7 +6,7 @@
   npm latest, which currently depends on `psychoscript`.
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
-  (**1.7.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
+  (**1.8.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
   dynamically within `>=0.99.0 <2.0.0` rather than hard-coding an upper Pi pin.
 - The [`package.json`](package.json) dependency records the only two runtime
   endpoints: the locked legacy baseline and the latest verified release. The
@@ -15,7 +15,7 @@
 
 ## Default development baseline and host security
 
-The default `npm ci` tree locks matching **Pi/TUI 1.7.0**. CI also tests the
+The default `npm ci` tree locks matching **Pi/TUI 1.8.0**. CI also tests the
 minimum Pi/TUI **0.99.0** without narrowing the public **>= 0.99.0, < 2.0.0**
 peer range.
 The checkout lockfile uses CodeMode **2.3.0** as the baseline. The installer
@@ -37,8 +37,8 @@ PI_OPENCODE_SDK="$PWD/node_modules/@earendil-works/pi-coding-agent" npm test
 The matrix harness runs this audit gate immediately after its clean default
 install and before replacing Pi/TUI with an older pair. Moderate/high findings
 fail that default-baseline check. It does not audit or automatically fix the
-intentionally old compatibility tree after the override. No `audit fix`,
-transitive dependency override or minimum-peer increase is used to hide alerts.
+intentionally old compatibility tree after that replacement. The checkout uses
+the Pi release described in [SECURITY.md](SECURITY.md).
 
 An unbundled peer is not necessarily harmless: users running a vulnerable host
 can still be affected. Recommend an up-to-date matching Pi/TUI pair within the
@@ -90,7 +90,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 1. Copies only package files, the lockfile, and tests into a unique temp directory.
 2. Runs `npm ci --ignore-scripts` and verifies that the installed Pi/TUI
-   (**1.7.0**) and CodeMode (**2.3.0**) match the lockfile.
+   (**1.8.0**) and CodeMode (**2.3.0**) match the lockfile.
 3. Runs `npm audit --audit-level=moderate` on that default tree, **including
    peers**, before any override.
 4. Installs the exact Pi/TUI and CodeMode versions if they differ from the
@@ -102,7 +102,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 It does not alter the source checkout's dependencies or personal Pi settings.
 By default, the command reads the locked Pi/TUI version from `package-lock.json`
-(**1.7.0**) and tests **0.99.0** and that pair with locked CodeMode **2.3.0**.
+(**1.8.0**) and tests **0.99.0** and that pair with locked CodeMode **2.3.0**.
 `PI_OPENCODE_TEST_VERSION` accepts any exact stable Pi/TUI version in
 `>=0.99.0 <2.0.0`. To test a specific Pi version or check npm latest (on Node 24):
 
@@ -118,6 +118,25 @@ latest=$(npm view @opencode/codemode@latest version --registry=https://registry.
 value is installed into a disposable copy and rejected at the runtime gate,
 before the full suite. CI does not substitute the baseline on failure.
 
+## Isolated installation security checks
+
+On Node.js 24 or later, with access to the npm registry:
+
+```sh
+npm run test:install-security
+```
+
+The test creates disposable projects and Pi settings directories. It audits
+`npm ci` with peers, checks the exact versions that Pi and Pi MCP resolve,
+and runs a small extension smoke test through the Pi SDK. It packs the local
+extension and repeats the smoke test after a normal `pi install` and after
+running the packed installer. For these two runs it audits each managed
+extension tree and reports the separate Pi host's audit and resolved versions.
+The separate host is the same upstream Pi release recorded in the lockfile.
+Its audit is reported without failing the extension tests.
+The installer uses the checkout as `--from` to exercise the locked CodeMode
+selection independently of changes to the npm `latest` tag.
+
 ## Modal-backed CI
 
 GitHub Actions runs the offline Python dispatcher tests once. All Node/npm
@@ -126,7 +145,7 @@ checked once per full run, not in every cell.
 
 | Trigger | CodeMode | Node | Pi/TUI | Full-suite cells |
 | --- | --- | --- | --- | ---: |
-| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.7.0) | 4 |
+| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.8.0) | 4 |
 | Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, exact npm `latest` (`>=0.99.0 <2.0.0`) | 2 |
 
 A push runs up to six cells in one wave. If npm latest matches both the
