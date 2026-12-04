@@ -3,9 +3,9 @@
 ## Unreleased
 
 - Support `@opencode/codemode` **2.4.4** as the verified npm `latest` endpoint
-  alongside the locked **2.3.0** baseline. The new endpoint uses
-  `psychoscript@0.9.0` (Node.js **24 or newer**) and retains exact
-  `acorn@8.15.0` and `effect@4.1.0`.
+  alongside the locked **2.3.0** baseline (Node.js **>= 22.19.0**). The new
+  endpoint upgrades `psychoscript` from **0.3.0** to **0.9.0** (Node.js
+  **>= 24**) and retains exact `acorn@8.15.0` and `effect@4.1.0`.
 - Refresh the default development/test lockfile from matching Pi/TUI **1.5.0**
   to **1.8.0** (`cross-spawn@7.1.2`, `minimatch@11.0.9`, and `undici@8.12.4`),
   while keeping the previously locked `standardwebhooks@1.3.0` and the public
@@ -24,9 +24,10 @@
 - Support only the **2.3.0** baseline and the latest verified CodeMode
   release (**2.4.4**). Intermediate installs must upgrade through the installer.
   The latest endpoint discards custom tool-input `toJSON()` methods.
-- Reduce post-merge CI to six cells covering the two CodeMode endpoints at
-  the minimum and locked Pi/TUI versions. Check npm latest weekly on Node 24
-  rather than running a duplicate matrix on bot PR merges.
+- Run up to six post-merge CI cells. The locked CodeMode lane uses the minimum
+  and locked Pi/TUI versions; the npm-latest lane uses the minimum and current
+  npm-latest Pi/TUI versions on Node 24. The weekly check runs only the latter
+  lane. See the [2.4.4 verification record](TESTING.md#codemode-244-and-pitui-180-verification--2026-12-03).
 
 ## 0.2.3 — 2026-11-24
 

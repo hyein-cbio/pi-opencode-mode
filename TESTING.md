@@ -2,8 +2,8 @@
 
 ## Requirements and supported range
 
-- Node.js **>= 22.19.0** for CodeMode **2.3.0**; use **Node.js >= 24** for
-  npm latest, which currently depends on `psychoscript`.
+- Node.js **>= 22.19.0** for the locked CodeMode **2.3.0** baseline and
+  **>= 24** for the verified CodeMode **2.4.4** endpoint (`psychoscript@0.9.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
   (**1.8.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
@@ -197,6 +197,40 @@ modal run ci/modal_ci.py::latest
 The last command only resolves npm latest. The matrix logs the resolved version
 and records it in the GitHub job summary. The single-cell entrypoint also
 accepts `--codemode-version <exact version>` for an explicit test on Node 24.
+
+### CodeMode 2.4.4 and Pi/TUI 1.8.0 verification — 2026-12-03
+
+The verified npm-latest endpoint moved from **2.4.3** to **2.4.4**, replacing
+`psychoscript@0.3.0` with `psychoscript@0.9.0`, which requires **Node.js >= 24**.
+Acorn **8.15.0** and Effect **4.1.0** remain exact pins. The checkout locks
+**Pi/TUI 1.8.0** and CodeMode **2.3.0**; the locked CodeMode baseline still
+supports **Node.js >= 22.19.0**.
+
+Local checks on macOS arm64 with Node **26.14.0**:
+
+```sh
+NPM_CONFIG_ENGINE_STRICT=true npm run test:pi-versions
+NPM_CONFIG_ENGINE_STRICT=true PI_OPENCODE_CODEMODE_VERSION=2.4.4 npm run test:pi-versions
+```
+
+- Both commands ran the full `npm test` suite with the real Pi SDK on Pi/TUI
+  **0.99.0** and **1.8.0**, first with locked CodeMode **2.3.0**, then with
+  **2.4.4**. All four cells reported **141 passed, 0 failed, 0 skipped**.
+  The default-tree moderate/high audit passed before each override.
+- The Python dispatcher suite passed **13 tests** on Python **3.11** with
+  `ci/requirements.txt` installed (`python -m unittest discover -s ci -p 'test_*.py'`).
+
+Hosted [GitHub Actions CI](https://github.com/hyein-cbio/pi-opencode-mode/actions/runs/47136372228)
+for [`a62be71`](https://github.com/hyein-cbio/pi-opencode-mode/commit/a62be71d8b194214ed6d0d31d8ed1c1e682792c6)
+completed successfully. The [Modal run](https://modal.com/apps/hyein-sophia-cho/main/ap-6LdYygNTqeMdxCG4F83YON)
+resolved npm latest to CodeMode **2.4.4** and Pi/TUI **1.8.0**. Each of the six
+cells reported **141 passed, 0 failed, 0 skipped**:
+
+- Node **22.19.0** and **24.22.2** × CodeMode **2.3.0** × Pi/TUI **0.99.0** and **1.8.0**.
+- Node **24.22.2** × CodeMode **2.4.4** × Pi/TUI **0.99.0** and **1.8.0**.
+
+These local and hosted checks used scripted SDK sessions, not live-model/TUI
+walkthroughs.
 
 ### CodeMode 2.4.3 and Pi/TUI 1.7.0 verification — 2026-11-30
 

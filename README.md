@@ -70,9 +70,10 @@ If migrating from `npm:pi-opencode-mode` or another Pi source, run the installer
 first so it can see the old runtime. Then remove the old source with `pi remove`
 and register the printed path so Pi does not load two copies. To update an
 installer-managed copy, rerun the installer from the desired checkout or npm
-release; `pi update` does not update a local path. Use Node.js 24 or later for
-the latest branch. On Node.js 22 with `engine-strict`, use the source-checkout
-installer to avoid resolving the npm bootstrap package's dependencies first.
+release; `pi update` does not update a local path. The latest CodeMode endpoint
+requires Node.js 24 or later. To keep an existing **2.3.0** baseline on
+Node.js 22 with `engine-strict`, use the source-checkout installer to avoid
+resolving the npm bootstrap package's dependencies first.
 
 Plain `pi install npm:pi-opencode-mode` (optionally append `@<version>`) or a
 [Git tag](https://github.com/hyein-cbio/pi-opencode-mode/releases) install uses
@@ -92,7 +93,14 @@ into your project.
 
 ## Quick start
 
-Requires **Node.js >= 22.19.0** for the locked source checkout, npm, Git, and **Pi >= 0.99.0, < 2.0.0** with a configured model/provider. Use **Node.js >= 24** with CodeMode 2.4.x. Check `node --version` and `pi --version`; if you are new to Pi, see its [quickstart](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md). In Pi, `/login` configures a provider and `/model` chooses a model. The extension does not need an OpenCode account or server; asking Pi to call it still uses your configured model.
+Requires **Node.js >= 22.19.0** for the locked CodeMode **2.3.0** checkout,
+plus npm, Git, and **Pi >= 0.99.0, < 2.0.0** with a configured model/provider.
+CodeMode **2.4.4** requires **Node.js >= 24**. Check `node --version` and
+`pi --version`; if you are new to Pi, see its
+[quickstart](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md).
+In Pi, `/login` configures a provider and `/model` chooses a model. The extension
+does not need an OpenCode account or server; asking Pi to call it still uses
+your configured model.
 
 **Host security:** use an up-to-date, matching Pi/TUI pair within the supported
 range; the default development/test lockfile uses **1.8.0**. The older versions
@@ -300,10 +308,10 @@ The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions.
 ## CodeMode runtime version and tool input serialization
 
 The extension supports two exact `@opencode/codemode` versions: the **2.3.0**
-baseline and the **latest verified release** in the
+baseline and **2.4.4**, the latest verified release in the
 [`package.json` dependency](package.json). CodeMode package versions
-are independent of the OpenCode CLI. Use **Node.js >= 24** for the latest lane,
-which currently depends on `psychoscript`.
+are independent of the OpenCode CLI. The **2.4.4** endpoint uses
+`psychoscript@0.9.0`, which requires **Node.js >= 24**.
 
 The npm dependency, installer, and runtime all use the same two exact
 versions. The installer refuses an unverified npm `latest` before changing
