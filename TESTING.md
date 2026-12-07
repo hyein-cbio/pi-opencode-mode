@@ -3,7 +3,7 @@
 ## Requirements and supported range
 
 - Node.js **>= 22.19.0** for the locked CodeMode **2.3.0** baseline and
-  **>= 24** for the verified CodeMode **2.4.4** endpoint (`psychoscript@0.9.0`).
+  **>= 24** for the verified CodeMode **2.4.5** endpoint (`psychoscript@0.11.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
   (**1.8.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
@@ -197,6 +197,38 @@ modal run ci/modal_ci.py::latest
 The last command only resolves npm latest. The matrix logs the resolved version
 and records it in the GitHub job summary. The single-cell entrypoint also
 accepts `--codemode-version <exact version>` for an explicit test on Node 24.
+
+### CodeMode 2.4.5 and Pi/TUI 1.8.0 verification — 2026-12-07
+
+The verified npm-latest endpoint moved from **2.4.4** to **2.4.5**. The
+published package keeps exact `acorn@8.15.0` and `effect@4.1.0` and moves
+`psychoscript` from **0.9.0** to **0.11.0** (still Node.js **>= 24**, still
+depending on nested `acorn@8.16.0`). The checkout lockfile stays on CodeMode
+**2.3.0** and Pi/TUI **1.8.0**. The public peer range stays
+**>= 0.99.0, < 2.0.0**. No upstream `gitHead` was published.
+
+`CodeMode.make` in **2.4.5** sets `maxValueDepth` to psychoscript's maximum,
+**256**. **2.3.0** and **2.4.4** still reject a host result nested past **32**
+levels. The extension does not set that cap, suspend runs, or forward the new
+tool-context fields (`again`, `suspending`, `idempotent`) to Pi. A regression
+in `test/preflight.test.js` checks both caps and that Pi still receives only
+the decoded arguments. Direct probes of the published artifacts also showed
+unchanged `for...in` key snapshots, `require("url")`, and `toJSON()` behavior
+(invoked on **2.3.0**, dropped on **2.4.4** and **2.4.5**).
+
+Local checks on Linux x86_64 with `NPM_CONFIG_ENGINE_STRICT=true`:
+
+- Node **22.19.0**: `npm ci --ignore-scripts` exit 0. `npm audit --audit-level=moderate` exit 0 with **2 low** findings in peer `minimatch@11.0.9` ([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)); `npm audit --omit=peer --audit-level=moderate` exit 0 with **0** vulnerabilities. No override or audit-fix.
+- The locked tree and a separate **2.4.5** install each resolved one shared `effect@4.1.0` module for the extension and CodeMode.
+- `npm test` without `PI_OPENCODE_SDK` on Node **22.19.0**: **130** tests, **129** pass, **0** fail, **1** skip (`isolated real Pi SDK session`). With `PI_OPENCODE_SDK` set to locked Pi/TUI **1.8.0**: **142** tests, **142** pass, **0** fail, **0** skip (`Actual SDK 1.8.0`).
+- `npm run test:pi-versions` parent **2** pass / **0** fail on each command. Every inner suite was **142** pass, **0** fail, **0** skip:
+  - Node **22.19.0** × CodeMode **2.3.0** × Pi/TUI **0.99.0** and **1.8.0**
+  - Node **24.23.0** × CodeMode **2.3.0** × Pi/TUI **0.99.0** and **1.8.0**
+  - Node **24.23.0** × CodeMode **2.4.5** × Pi/TUI **0.99.0** and **1.8.0**
+- Packed `install.js` on Node **24.23.0**, loaded through Pi **1.8.0** `DefaultResourceLoader`: absent → **2.4.5** (methods dropped), existing **2.3.0** stays **2.3.0** (`toJSON()` runs), existing **2.3.1** → **2.4.5**. Each tree had one shared Effect module. The source manifest and lockfile checksums were unchanged.
+- `python -m unittest discover -s ci -p 'test_*.py'` passed **13** tests. `npm pack --dry-run --json` listed **13** files. `git diff --check` passed.
+
+These are local Linux results. Hosted Modal CI on its Node **22.19.0** / **24.x** images was not run. No live-model session and no new benchmark.
 
 ### CodeMode 2.4.4 and Pi/TUI 1.8.0 verification — 2026-12-03
 
