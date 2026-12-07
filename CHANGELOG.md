@@ -2,10 +2,14 @@
 
 ## Unreleased
 
-- Support `@opencode/codemode` **2.4.4** as the verified npm `latest` endpoint
-  alongside the locked **2.3.0** baseline (Node.js **>= 22.19.0**). The new
-  endpoint upgrades `psychoscript` from **0.3.0** to **0.9.0** (Node.js
-  **>= 24**) and retains exact `acorn@8.15.0` and `effect@4.1.0`.
+- Support `@opencode/codemode` **2.4.5** as the verified npm `latest` endpoint
+  alongside the locked **2.3.0** baseline (Node.js **>= 22.19.0**). The latest
+  endpoint uses `psychoscript@0.11.0` (Node.js **>= 24**; **2.4.4** used
+  `psychoscript@0.9.0`) and retains exact `acorn@8.15.0` and `effect@4.1.0`.
+  Host results nested past 32 levels still fail on **2.3.0**; **2.4.5** accepts
+  them through 256 levels. The bridge still does not suspend runs or forward
+  CodeMode tool-context fields to Pi. A regression in `test/preflight.test.js`
+  covers both caps.
 - Refresh the default development/test lockfile from matching Pi/TUI **1.5.0**
   to **1.8.0** (`cross-spawn@7.1.2`, `minimatch@11.0.9`, and `undici@8.12.4`),
   while keeping the previously locked `standardwebhooks@1.3.0` and the public
@@ -22,12 +26,12 @@
   unverified latest leaves the existing installation unchanged. The source
   lockfile stays on **2.3.0**.
 - Support only the **2.3.0** baseline and the latest verified CodeMode
-  release (**2.4.4**). Intermediate installs must upgrade through the installer.
+  release (**2.4.5**). Intermediate installs must upgrade through the installer.
   The latest endpoint discards custom tool-input `toJSON()` methods.
 - Run up to six post-merge CI cells. The locked CodeMode lane uses the minimum
   and locked Pi/TUI versions; the npm-latest lane uses the minimum and current
   npm-latest Pi/TUI versions on Node 24. The weekly check runs only the latter
-  lane. See the [2.4.4 verification record](TESTING.md#codemode-244-and-pitui-180-verification--2026-12-03).
+  lane. See the [2.4.5 verification record](TESTING.md#codemode-245-and-pitui-180-verification--2026-12-07).
 
 ## 0.2.3 — 2026-11-24
 

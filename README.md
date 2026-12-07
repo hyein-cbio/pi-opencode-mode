@@ -95,7 +95,7 @@ into your project.
 
 Requires **Node.js >= 22.19.0** for the locked CodeMode **2.3.0** checkout,
 plus npm, Git, and **Pi >= 0.99.0, < 2.0.0** with a configured model/provider.
-CodeMode **2.4.4** requires **Node.js >= 24**. Check `node --version` and
+CodeMode **2.4.5** requires **Node.js >= 24**. Check `node --version` and
 `pi --version`; if you are new to Pi, see its
 [quickstart](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md).
 In Pi, `/login` configures a provider and `/model` chooses a model. The extension
@@ -308,10 +308,10 @@ The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions.
 ## CodeMode runtime version and tool input serialization
 
 The extension supports two exact `@opencode/codemode` versions: the **2.3.0**
-baseline and **2.4.4**, the latest verified release in the
+baseline and **2.4.5**, the latest verified release in the
 [`package.json` dependency](package.json). CodeMode package versions
-are independent of the OpenCode CLI. The **2.4.4** endpoint uses
-`psychoscript@0.9.0`, which requires **Node.js >= 24**.
+are independent of the OpenCode CLI. The **2.4.5** endpoint uses
+`psychoscript@0.11.0`, which requires **Node.js >= 24**.
 
 The npm dependency, installer, and runtime all use the same two exact
 versions. The installer refuses an unverified npm `latest` before changing
@@ -327,6 +327,12 @@ portable behavior, build the intended argument object explicitly before calling
 `tools.*` instead of relying on implicit `toJSON()`. Use `search({ query: "query" })`
 rather than string `search("query")`, and do not rely on guest `Buffer` across
 versions. See [the comparison](TESTING.md#codemode-tool-input-serialization).
+
+A host result nested more than **32** levels fails on **2.3.0** (`maximum depth of 32`).
+**2.4.5** accepts that nesting through **256** levels and rejects **257**. The
+extension does not choose this cap, suspend a run, or pass CodeMode's tool-context
+fields (`again`, `suspending`, `idempotent`) through to Pi. The Pi call still
+receives only the decoded arguments.
 
 ## Execution and output contract
 

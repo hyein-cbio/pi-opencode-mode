@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { CodeMode, Tool } from "@opencode/codemode";
 import { Effect } from "effect";
+import { baseline, verifiedLatest } from "../codemode-versions.js";
 import { checkOpenCodeCompatibility } from "../route.js";
 import { createOpenCodeModeExtension } from "../index.js";
 import { command, escapedSource, rawNewlineSource } from "./fixtures/preflight-source.js";
@@ -228,6 +229,69 @@ test("require and dynamic import stay rejected before host effects", async () =>
   assert.deepEqual(await installedCodeModeValue('const m = require("util"); return Object.keys(m);'), ["TextEncoder", "TextDecoder"]);
   assert.equal(await installedCodeModeValue('return typeof require("crypto");'), "object");
   assert.equal(await installedCodeModeValue('return typeof import("url");'), "object");
+});
+
+function nest(depth) {
+  let value = "leaf";
+  for (let i = 0; i < depth; i++) value = { v: value };
+  return value;
+}
+
+function nestingDepth(value) {
+  let depth = 0;
+  while (value && typeof value === "object" && Object.hasOwn(value, "v")) {
+    depth += 1;
+    value = value.v;
+  }
+  assert.equal(value, "leaf");
+  return depth;
+}
+
+test("host result nesting follows the installed runtime depth cap and is not forwarded as Pi arguments", async () => {
+  const codemodeEntry = import.meta.resolve("@opencode/codemode");
+  const installed = JSON.parse(readFileSync(new URL("../package.json", codemodeEntry), "utf8")).version;
+  assert.ok(installed === baseline || installed === verifiedLatest, installed);
+  const run = async (depth) => {
+    const calls = [];
+    const code = `return await tools.nest({ depth: ${depth} });`;
+    const result = await registeredTool().execute("depth", { code }, undefined, undefined, {
+      tools: [{ name: "nest", parameters: { type: "object", properties: { depth: { type: "number" } } } }],
+      async executeTool(name, args) {
+        calls.push({ name, args: structuredClone(args) });
+        return { result: { structuredContent: nest(args.depth) } };
+      },
+    });
+    assert.equal(result.details.preflight.supported, true, result.content?.[0]?.text);
+    assert.equal(code, `return await tools.nest({ depth: ${depth} });`);
+    assert.deepEqual(calls, [{ name: "nest", args: { depth } }], "CodeMode tool context stays out of the Pi call");
+    return result;
+  };
+
+  // Both endpoints accept the historical 32-level host value. 2.4.4 rejected 33.
+  const atCap = await run(32);
+  assert.equal(atCap.details.ok, true, atCap.content?.[0]?.text);
+  assert.equal(nestingDepth(JSON.parse(atCap.content[0].text)), 32);
+
+  if (installed === baseline) {
+    const over = await run(33);
+    assert.equal(over.isError, true);
+    assert.equal(over.details.ok, false);
+    assert.equal(over.details.error.kind, "ExecutionFailure");
+    assert.match(over.content[0].text, /maximum depth of 32/);
+    assert.equal(over.details.calls.length, 1, "the host ran; the cap applies to the returned value");
+    return;
+  }
+
+  // 2.4.5 sets psychoscript's maximum (256) inside CodeMode.make. The bridge does not.
+  const raised = await run(40);
+  assert.equal(raised.details.ok, true, raised.content?.[0]?.text);
+  assert.equal(nestingDepth(JSON.parse(raised.content[0].text)), 40);
+  const ceiling = await run(257);
+  assert.equal(ceiling.isError, true);
+  assert.equal(ceiling.details.ok, false);
+  assert.equal(ceiling.details.error.kind, "ExecutionFailure");
+  assert.match(ceiling.content[0].text, /maximum value depth of 256/);
+  assert.equal(ceiling.details.calls.length, 1);
 });
 
 test("host calls receive an idempotency key without changing input or call accounting", async () => {
