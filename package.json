@@ -1,6 +1,6 @@
 {
   "name": "pi-opencode-mode",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "license": "MIT",
   "publishConfig": {
     "access": "public",
@@ -49,7 +49,7 @@
     "test:install-security": "node --test test/install-security.test.js"
   },
   "dependencies": {
-    "@opencode/codemode": "2.3.0 || 2.4.5",
+    "@opencode/codemode": "2.3.0 || 2.5.1",
     "acorn": "8.15.0",
     "effect": "4.1.0"
   },

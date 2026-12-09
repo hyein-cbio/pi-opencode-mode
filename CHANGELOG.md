@@ -1,15 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 — 2026-12-09
 
-- Support `@opencode/codemode` **2.4.5** as the verified npm `latest` endpoint
-  alongside the locked **2.3.0** baseline (Node.js **>= 22.19.0**). The latest
-  endpoint uses `psychoscript@0.11.0` (Node.js **>= 24**; **2.4.4** used
-  `psychoscript@0.9.0`) and retains exact `acorn@8.15.0` and `effect@4.1.0`.
-  Host results nested past 32 levels still fail on **2.3.0**; **2.4.5** accepts
-  them through 256 levels. The bridge still does not suspend runs or forward
-  CodeMode tool-context fields to Pi. A regression in `test/preflight.test.js`
-  covers both caps.
+- Reject references to Pi 1.9.0's native `api()` discovery global in
+  `codemode_o` before any host calls. OpenCode's `search(...)`, native
+  `codemode`, and the supported Pi version range are unchanged.
+- Support `@opencode/codemode` **2.5.1** as the verified npm `latest` endpoint,
+  replacing **2.4.5** and retaining the locked **2.3.0** baseline (Node.js
+  **>= 22.19.0**). The latest endpoint uses `psychoscript@0.16.0` (Node.js
+  **>= 24**) and retains exact `acorn@8.15.0` and `effect@4.1.0`.
+  Host results nested past 32 levels still fail on **2.3.0**; **2.5.1** accepts
+  them through 256 levels. The bridge uses only `execute()` and does not use
+  2.5.1's experimental sessions, suspend runs, or forward tool-context fields
+  to Pi. The full suite also exercises the renderer and session on Pi/TUI **1.9.0**.
 - Refresh the default development/test lockfile from matching Pi/TUI **1.5.0**
   to **1.8.0** (`cross-spawn@7.1.2`, `minimatch@11.0.9`, and `undici@8.12.4`),
   while keeping the previously locked `standardwebhooks@1.3.0` and the public
@@ -25,13 +28,13 @@
   older**, or the exact npm **latest** version otherwise, if verified. An
   unverified latest leaves the existing installation unchanged. The source
   lockfile stays on **2.3.0**.
-- Support only the **2.3.0** baseline and the latest verified CodeMode
-  release (**2.4.5**). Intermediate installs must upgrade through the installer.
-  The latest endpoint discards custom tool-input `toJSON()` methods.
+- Intermediate installs must upgrade through the installer. CodeMode **2.3.0**
+  invokes custom tool-input `toJSON()` methods; **2.5.1** drops them before Pi
+  validates the input. Pass plain argument objects for portable behavior.
 - Run up to six post-merge CI cells. The locked CodeMode lane uses the minimum
   and locked Pi/TUI versions; the npm-latest lane uses the minimum and current
   npm-latest Pi/TUI versions on Node 24. The weekly check runs only the latter
-  lane. See the [2.4.5 verification record](TESTING.md#codemode-245-and-pitui-180-verification--2026-12-07).
+  lane.
 
 ## 0.2.3 — 2026-11-24
 

@@ -240,13 +240,16 @@ test("isolated real Pi SDK session", { skip: !sdk && "set PI_OPENCODE_SDK to a l
     });
     await t.test("native-required source is rejected before host effects in a real session", async () => {
       const before = state.echoRuns;
-      const result = await run('await tools.safe_echo({value: 1}); text("done");');
-      assert.equal(result.isError, true);
-      assert.equal(result.details.error.kind, "NativeCodemodeRequired");
-      assert.equal(result.details.route.route, "codemode");
-      assert.match(result.content[0].text, /not executed/i);
-      assert.equal(state.echoRuns, before);
-      assert.equal(result.nestedCalls?.calls?.length ?? 0, 0);
+      for (const [source, name] of [['text("done");', "text"], ['return await api("safe_echo");', "api"]]) {
+        const result = await run('await tools.safe_echo({value: 1}); ' + source);
+        assert.equal(result.isError, true);
+        assert.equal(result.details.error.kind, "NativeCodemodeRequired");
+        assert.deepEqual(result.details.preflight.reasons, [`native-name:${name}`]);
+        assert.equal(result.details.route.route, "codemode");
+        assert.match(result.content[0].text, /not executed/i);
+        assert.equal(state.echoRuns, before);
+        assert.equal(result.nestedCalls?.calls?.length ?? 0, 0);
+      }
       assert.ok(session.getActiveToolNames().includes("codemode"));
     });
     await t.test("raw newline syntax errors do not reach tools or native; escaped source stays intact", async () => {

@@ -95,7 +95,7 @@ into your project.
 
 Requires **Node.js >= 22.19.0** for the locked CodeMode **2.3.0** checkout,
 plus npm, Git, and **Pi >= 0.99.0, < 2.0.0** with a configured model/provider.
-CodeMode **2.4.5** requires **Node.js >= 24**. Check `node --version` and
+CodeMode **2.5.1** requires **Node.js >= 24**. Check `node --version` and
 `pi --version`; if you are new to Pi, see its
 [quickstart](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md).
 In Pi, `/login` configures a provider and `/model` chooses a model. The extension
@@ -284,7 +284,7 @@ return search({ query: "", limit: 5 });
 
 Pass the returned `next.offset` as `offset` in another `search({ query: "", limit: 5, offset: ... })` call when `next` is not `null`. You can also use descriptive queries or a `namespace` filter matching a catalog path prefix.
 
-`search` does not invoke the listed host tools, requires no `await`, and counts toward the **64-call** budget. It only sees tools **already callable in this session**; it does not install, activate, or bypass permissions for tools. `codemode` and `codemode_o` are excluded from the guest catalog. Unlike Pi's native `searchTools()`/`describeTool()` helpers, this global is named `search` and takes an options object. Input signatures come from host schemas; output signatures may be generic (`Promise<unknown>`) and do not prove a return value's shape. Consult the tool's description and the bridge contract below as well.
+`search` does not invoke the listed host tools, requires no `await`, and counts toward the **64-call** budget. It only sees tools **already callable in this session**; it does not install, activate, or bypass permissions for tools. `codemode` and `codemode_o` are excluded from the guest catalog. In `codemode_o`, use `search(...)` rather than Pi's native discovery helpers (`api()` in Pi 1.9.0+, or `searchTools()`/`describeTool()`). Input signatures come from host schemas; output signatures may be generic (`Promise<unknown>`) and do not prove a return value's shape. Consult the tool's description and the bridge contract below as well.
 
 ## Context-based tool selection and compatibility checks
 
@@ -295,7 +295,7 @@ After the LLM explicitly calls `codemode_o`, `checkOpenCodeCompatibility(code)` 
 The historical `selectCodemodeRoute` helper and `ROUTE_LIMITS` alias remain for API compatibility only; the extension does not call that helper. Its `requested: "auto"` result is a legacy static advisory, not the tool-selection policy.
 
 - OpenCode candidates are at most **8,192 UTF-8 source bytes**, **100 lines**, **2,000 AST nodes**, and **64 AST levels**. Acorn parses source without executing it; a conservative compatibility allowlist rejects unknown syntax.
-- Pi globals (`text`, `image`, `exit`, `store`, `load`, `ALL_TOOLS`, `searchTools`, `describeTool`, `describeNamespace`, `models`), options comments (`@options:`), classes, BigInt literals, generators, accessors, and uncertain constructors are rejected by the OpenCode preflight. `switch`/`case` and `new Date`, `new RegExp`, `new Map`, `new Set`, `new URL`, `new EvalError`, and `new URIError` are admitted because CodeMode 2.3.0 still runs them. Direct `String.raw` tagged templates are also admitted, with substitutions subject to the same preflight checks as other expressions; arbitrary tags stay rejected. Regular-expression literals (such as `/pattern/g`) are supported; malformed patterns or flags fail as source syntax errors. Other constructors, including `new Promise` and `new URLSearchParams`, stay rejected. `for...in` also stays rejected before execution: CodeMode 2.3.0 still visits inherited enumerable string keys and still visits keys deleted during iteration. `require` stays rejected before execution, including after a would-be host call: CodeMode 2.3.0 still binds it and can load built-in globals such as `url`, `util`, and `crypto`. Dynamic `import()` stays outside the syntax allowlist even though that runtime can run it. CodeMode 2.3.0 removed the legacy interpreter, so `CodeMode.make` is the bytecode runtime and also exposes `program` and `resume`. This extension still calls only `runtime.execute`. It does not suspend or resume runs, and it does not use `Tool.idempotent` or `Tool.durable`. Each host call still receives a `<runId>:<callId>` idempotency key; this bridge still forwards only the decoded input to Pi. Comments, strings, and ordinary property names do not count as global references; shadowed Pi names conservatively stay native.
+- Pi globals (`text`, `image`, `exit`, `store`, `load`, `api`, `ALL_TOOLS`, `searchTools`, `describeTool`, `describeNamespace`, `models`), options comments (`@options:`), classes, BigInt literals, generators, accessors, and uncertain constructors are rejected by the OpenCode preflight. `switch`/`case` and `new Date`, `new RegExp`, `new Map`, `new Set`, `new URL`, `new EvalError`, and `new URIError` are admitted because CodeMode 2.3.0 still runs them. Direct `String.raw` tagged templates are also admitted, with substitutions subject to the same preflight checks as other expressions; arbitrary tags stay rejected. Regular-expression literals (such as `/pattern/g`) are supported; malformed patterns or flags fail as source syntax errors. Other constructors, including `new Promise` and `new URLSearchParams`, stay rejected. `for...in` also stays rejected before execution: CodeMode 2.3.0 still visits inherited enumerable string keys and still visits keys deleted during iteration. `require` stays rejected before execution, including after a would-be host call: CodeMode 2.3.0 still binds it and can load built-in globals such as `url`, `util`, and `crypto`. Dynamic `import()` stays outside the syntax allowlist even though that runtime can run it. CodeMode 2.3.0 removed the legacy interpreter, so `CodeMode.make` is the bytecode runtime and also exposes `program` and `resume`. This extension still calls only `runtime.execute`. It does not suspend or resume runs, and it does not use `Tool.idempotent` or `Tool.durable`. Each host call still receives a `<runId>:<callId>` idempotency key; this bridge still forwards only the decoded input to Pi. Comments, strings, and ordinary property names do not count as global references; shadowed Pi names conservatively stay native.
 - This is a compatibility guard, **not** a tool selector, full JavaScript semantic validator, cost estimator, or security boundary. Tool availability, values, built-in methods, runtime failures, and actual running time cannot be proven statically. Rejection does not guarantee that native Pi supports the program either.
 - Native Pi `codemode` is **model-only**, so this extension cannot invoke it through `ctx.executeTool`. When preflight rejects a compatibility limitation, `codemode_o` returns `NativeCodemodeRequired` **before constructing the runtime or calling any host tool**. The caller must invoke the active built-in `codemode` itself, using its raw-source input contract. If it is disabled, report that native `codemode` is needed; this extension does not enable it. No tool name rewriting or permission bypass is used.
 - Invalid source in Acorn's script context returns `SourceSyntaxError` (`invalid-script-syntax`), not a native recommendation. Unexpected parser exceptions return `PreflightParserError` (`internal-parser-error`). Both stop before runtime construction, preserve a bounded original parser message without a stack or source excerpt, and never rewrite or replay source. Syntax errors should be fixed before running; internal parser failures should be reported.
@@ -308,10 +308,10 @@ The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions.
 ## CodeMode runtime version and tool input serialization
 
 The extension supports two exact `@opencode/codemode` versions: the **2.3.0**
-baseline and **2.4.5**, the latest verified release in the
+baseline and **2.5.1**, the latest verified release in the
 [`package.json` dependency](package.json). CodeMode package versions
-are independent of the OpenCode CLI. The **2.4.5** endpoint uses
-`psychoscript@0.11.0`, which requires **Node.js >= 24**.
+are independent of the OpenCode CLI. The **2.5.1** endpoint uses
+`psychoscript@0.16.0`, which requires **Node.js >= 24**.
 
 The npm dependency, installer, and runtime all use the same two exact
 versions. The installer refuses an unverified npm `latest` before changing
@@ -329,7 +329,7 @@ rather than string `search("query")`, and do not rely on guest `Buffer` across
 versions. See [the comparison](TESTING.md#codemode-tool-input-serialization).
 
 A host result nested more than **32** levels fails on **2.3.0** (`maximum depth of 32`).
-**2.4.5** accepts that nesting through **256** levels and rejects **257**. The
+**2.5.1** accepts that nesting through **256** levels and rejects **257**. The
 extension does not choose this cap, suspend a run, or pass CodeMode's tool-context
 fields (`again`, `suspending`, `idempotent`) through to Pi. The Pi call still
 receives only the decoded arguments.

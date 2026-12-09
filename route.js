@@ -24,7 +24,7 @@ const SYNTAX = new Set([
   "NewExpression", "TemplateLiteral", "TemplateElement", "TaggedTemplateExpression",
 ]);
 const NATIVE_NAMES = new Set([
-  "text", "image", "exit", "store", "load", "ALL_TOOLS", "searchTools", "describeTool",
+  "text", "image", "exit", "store", "load", "api", "ALL_TOOLS", "searchTools", "describeTool",
   "describeNamespace", "models", "globalThis", "eval", "Function", "require", "BigInt", "Proxy", "Reflect",
 ]);
 const CONSTRUCTORS = new Set([

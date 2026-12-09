@@ -262,7 +262,7 @@ test("collapsed source and output cap visual lines, including long Unicode JSON"
 test("ordinary and expanded output matches native codemode without optional timing", () => {
   let native;
   // Capture public factory registration only; never execute native QuickJS or touch settings.
-  createCodemodeExtension()({ registerTool(value) { native = value; } });
+  createCodemodeExtension()({ registerTool(value) { native = value; }, on() {} });
   // Older native renderers have neither a timer nor visual-line collapse.
   // Compare the shared output contract; separate tests verify our footer and
   // collapsed Unicode previews rather than imposing newer native UI on old Pi.

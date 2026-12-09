@@ -221,10 +221,7 @@ test("require and dynamic import stay rejected before host effects", async () =>
   assert.equal(property.details.ok, true, property.content?.[0]?.text);
   assert.equal(JSON.parse(property.content[0].text), 1);
 
-  const runtime = CodeMode.make({ limits: { timeoutMs: 5_000, maxToolCalls: 4, maxOutputBytes: 4_096 } });
-  // 2.3.0 removed the legacy interpreter. make() is the bytecode runtime.
-  assert.deepEqual(Object.keys(runtime).sort(), ["catalog", "execute", "program", "resume"]);
-  assert.deepEqual(await installedCodeModeValue('return typeof require;'), "function");
+  assert.equal(await installedCodeModeValue('return typeof require;'), "function");
   assert.deepEqual(await installedCodeModeValue('const m = require("url"); return Object.keys(m);'), ["URL", "URLSearchParams"]);
   assert.deepEqual(await installedCodeModeValue('const m = require("util"); return Object.keys(m);'), ["TextEncoder", "TextDecoder"]);
   assert.equal(await installedCodeModeValue('return typeof require("crypto");'), "object");
@@ -282,7 +279,7 @@ test("host result nesting follows the installed runtime depth cap and is not for
     return;
   }
 
-  // 2.4.5 sets psychoscript's maximum (256) inside CodeMode.make. The bridge does not.
+  // The verified endpoint sets psychoscript's maximum (256) inside CodeMode.make.
   const raised = await run(40);
   assert.equal(raised.details.ok, true, raised.content?.[0]?.text);
   assert.equal(nestingDepth(JSON.parse(raised.content[0].text)), 40);
@@ -326,12 +323,11 @@ test("host calls receive an idempotency key without changing input or call accou
     tools: { host },
     limits: { timeoutMs: 5_000, maxToolCalls: 4, maxOutputBytes: 4_096 },
   });
-  // The old legacy runtime exposed only catalog and execute. That shape is gone
-  // with the legacy engine. The bridge still calls execute and never suspends.
-  assert.deepEqual(Object.keys(runtime).sort(), ["catalog", "execute", "program", "resume"]);
+  // Test the API used by the bridge, not the full runtime shape: 2.5.1 also
+  // exposes experimental sessions that this extension does not use.
   const bridge = readFileSync(new URL("../index.js", import.meta.url), "utf8");
   assert.match(bridge, /runtime\.execute\(/);
-  assert.doesNotMatch(bridge, /\.(?:program|resume|suspend)\s*\(/);
+  assert.doesNotMatch(bridge, /\.(?:program|resume|suspend)\s*\(|runtime\.experimental/);
   assert.doesNotMatch(bridge, /Tool\.(?:idempotent|durable)/);
   assert.doesNotMatch(bridge, /\bengine\s*:/);
   const result = await Effect.runPromise(runtime.execute(

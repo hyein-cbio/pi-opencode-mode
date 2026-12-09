@@ -60,6 +60,17 @@ test("Pi-specific references and options select native before any work", () => {
   ]) assert.equal(select(code).route, "codemode", code);
 });
 
+test("Pi's api discovery global is rejected like other native names", () => {
+  for (const code of [
+    'return await api("bash");', 'const discover = api; return discover("bash");',
+    'return ({api});', 'return obj[api];', 'const api = () => 1; return api();',
+    String.raw`return await \u0061pi("bash");`,
+  ]) {
+    assert.equal(select(code).route, "codemode", code);
+    assert.deepEqual(checkOpenCodeCompatibility(code).reasons, ["native-name:api"], code);
+  }
+});
+
 test("comments, strings and ordinary property names do not trigger native routing", () => {
   for (const code of [
     '// text(42); store("x", 1);\nreturn 1;',
@@ -67,6 +78,7 @@ test("comments, strings and ordinary property names do not trigger native routin
     'return `text store ${1 + 1}`;',
     'return {text: 1, models: 2, store: 3};',
     'return result.text;', 'return result["text"];', 'return tools.text({});',
+    '// api("bash");\nreturn "api";', 'return ({api: 1}).api;', 'return result["api"];', 'return tools.api({});',
   ]) assert.equal(select(code).route, "codemode_o", code);
   assert.equal(select('return `value ${load("x")}`;').route, "codemode");
 });
@@ -151,16 +163,21 @@ test("execution only rejects incompatible source before accessing tools; no dele
     get tools() { touched = true; throw new Error("must not build runtime"); },
     executeTool() { touched = true; throw new Error("must not delegate"); },
   };
-  const result = await tool.execute("route", { code: 'await tools.write({}); text("done");' }, undefined, undefined, ctx);
-  assert.equal(touched, false);
-  assert.equal(result.isError, true);
-  assert.equal(result.details.route.route, "codemode"); // Legacy metadata, not dispatch.
-  assert.equal(result.details.preflight.supported, false);
-  assert.equal("route" in result.details.preflight, false);
-  assert.equal(result.details.error.kind, "NativeCodemodeRequired");
-  assert.deepEqual(result.details.toolCalls, []);
-  assert.match(result.content[0].text, /not executed/i);
-  assert.match(result.content[0].text, /codemode/);
+  for (const [source, name] of [['text("done");', "text"], ['return await api("bash");', "api"]]) {
+    const code = 'await tools.write({}); ' + source;
+    const result = await tool.execute("route", { code }, undefined, undefined, ctx);
+    assert.equal(touched, false);
+    assert.equal(result.isError, true);
+    assert.equal(result.details.route.route, "codemode"); // Legacy metadata, not dispatch.
+    assert.equal(result.details.preflight.supported, false);
+    assert.deepEqual(result.details.preflight.reasons, [`native-name:${name}`]);
+    assert.equal("route" in result.details.preflight, false);
+    assert.equal(result.details.error.kind, "NativeCodemodeRequired");
+    assert.deepEqual(result.details.toolCalls, []);
+    assert.deepEqual(result.details.calls, []);
+    assert.match(result.content[0].text, /not executed/i);
+    assert.match(result.content[0].text, /codemode/);
+  }
 });
 
 test("OpenCode results expose compatibility outcome; execution failures never replay", async () => {

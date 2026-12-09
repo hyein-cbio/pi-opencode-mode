@@ -3,7 +3,7 @@
 ## Requirements and supported range
 
 - Node.js **>= 22.19.0** for the locked CodeMode **2.3.0** baseline and
-  **>= 24** for the verified CodeMode **2.4.5** endpoint (`psychoscript@0.11.0`).
+  **>= 24** for the verified CodeMode **2.5.1** endpoint (`psychoscript@0.16.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
   (**1.8.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
@@ -22,7 +22,7 @@ The checkout lockfile uses CodeMode **2.3.0** as the baseline. The installer
 saves an exact selected version in a private npm project; the extension's npm
 range allows that selection, and its runtime allowlist gates guest execution.
 Effect **4.1.0** and Acorn **8.15.0** remain exact pins matching `@opencode/codemode`.
-CodeMode 2.4.x moves the interpreter into its `psychoscript` dependency,
+CodeMode 2.4 and later use a separate `psychoscript` dependency,
 which declares **Node.js >= 24**. CI runs with `engine-strict` enabled and
 does not run the npm-latest lane on Node 22.
 
@@ -68,7 +68,7 @@ To use the SDK installed by `npm ci`:
 PI_OPENCODE_SDK="$PWD/node_modules/@earendil-works/pi-coding-agent" npm test
 ```
 
-Expected result: **141 passed, 0 skipped**, including SDK sessions and the
+Expected result: **143 passed, 0 skipped**, including SDK sessions and the
 CodeMode version and serialization regressions. To run only the session suite:
 
 ```sh
@@ -197,6 +197,28 @@ modal run ci/modal_ci.py::latest
 The last command only resolves npm latest. The matrix logs the resolved version
 and records it in the GitHub job summary. The single-cell entrypoint also
 accepts `--codemode-version <exact version>` for an explicit test on Node 24.
+
+### CodeMode 2.5.1 and Pi/TUI 1.9.0 verification — 2026-12-09
+
+CodeMode **2.5.1** replaces **2.4.5** as the verified endpoint. It retains
+exact `effect@4.1.0` and `acorn@8.15.0`, drops tool-input `toJSON()` methods,
+and accepts host results through 256 levels. Its experimental session API
+is not used by the bridge. The lockfile stays on CodeMode **2.3.0** and
+Pi/TUI **1.8.0**; the Pi/TUI peer range is unchanged.
+
+Each clean-copy cell passed all **143 tests**, without skips, including the
+actual Pi loader and session:
+
+| CodeMode | Node | Pi/TUI |
+| --- | --- | --- |
+| 2.3.0 | 22.19.0 | 0.99.0, 1.8.0 |
+| 2.3.0 | 24.23.0 | 0.99.0, 1.8.0, 1.9.0 |
+| 2.5.1 | 24.23.0 | 0.99.0, 1.9.0 |
+
+On Node **24.23.0**, the installation-security suite also passed: the source
+checkout and managed extension trees passed the moderate audit gate, the
+packed npm extension selected **2.5.1**, and the packed installer with the
+source baseline kept **2.3.0**.
 
 ### CodeMode 2.4.5 and Pi/TUI 1.8.0 verification — 2026-12-07
 
