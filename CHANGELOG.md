@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Refresh the default development/test lockfile from matching Pi/TUI **1.8.0**
+  to **1.9.0**. The public peer range stays **>= 0.99.0, < 2.0.0**. The
+  checkout stays locked on CodeMode **2.3.0**, and the verified latest endpoint
+  stays **2.5.1**. Effect **4.1.0**, Acorn **8.15.0**, and TypeBox **1.3.27**
+  are unchanged. Pi **1.9.0** keeps `minimatch@11.0.9`, `cross-spawn@7.1.2`,
+  and `undici@8.12.4`. The lockfile still nests `standardwebhooks@1.3.0` under
+  `@anthropic-ai/sdk` rather than floating that caret range.
+- No extension runtime change. Pi **1.9.0** adds native `api()` lookup, moves
+  native `codemode` tool listings into a prompt section (`inlineBudget` default
+  **0**), and includes `outputSchema` on `getAllTools()`. `codemode_o` still
+  rejects `api()` before any host call. Existing preflight, session, and
+  renderer coverage is what checks Pi **0.99.0** and **1.9.0**.
+
 ## 0.2.4 — 2026-12-09
 
 - Reject references to Pi 1.9.0's native `api()` discovery global in

@@ -111,9 +111,9 @@ test("isolated installation and Pi host dependency security", { timeout: 300_000
   await Promise.all([...manifest.files, "package.json", "package-lock.json"].map((file) =>
     cp(join(root, file), join(checkout, file))));
 
-  await t.test("source checkout resolves Pi 1.8.0 patched dependencies and passes the full audit", async () => {
+  await t.test("source checkout resolves Pi 1.9.0 patched dependencies and passes the full audit", async () => {
     npm(["ci", ...installFlags], checkout);
-    assert.equal(hostVersion, "1.8.0");
+    assert.equal(hostVersion, "1.9.0");
     assert.equal(await versionFrom(checkout, piName), hostVersion);
     assert.equal(await versionFrom(checkout, tuiName), hostVersion);
     assert.equal((await json(join(checkout, "package.json"))).overrides, undefined);
