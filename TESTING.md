@@ -6,7 +6,7 @@
   **>= 24** for the verified CodeMode **2.5.1** endpoint (`psychoscript@0.16.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
-  (**1.8.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
+  (**1.9.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
   dynamically within `>=0.99.0 <2.0.0` rather than hard-coding an upper Pi pin.
 - The [`package.json`](package.json) dependency records the only two runtime
   endpoints: the locked legacy baseline and the latest verified release. The
@@ -15,7 +15,7 @@
 
 ## Default development baseline and host security
 
-The default `npm ci` tree locks matching **Pi/TUI 1.8.0**. CI also tests the
+The default `npm ci` tree locks matching **Pi/TUI 1.9.0**. CI also tests the
 minimum Pi/TUI **0.99.0** without narrowing the public **>= 0.99.0, < 2.0.0**
 peer range.
 The checkout lockfile uses CodeMode **2.3.0** as the baseline. The installer
@@ -90,7 +90,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 1. Copies only package files, the lockfile, and tests into a unique temp directory.
 2. Runs `npm ci --ignore-scripts` and verifies that the installed Pi/TUI
-   (**1.8.0**) and CodeMode (**2.3.0**) match the lockfile.
+   (**1.9.0**) and CodeMode (**2.3.0**) match the lockfile.
 3. Runs `npm audit --audit-level=moderate` on that default tree, **including
    peers**, before any override.
 4. Installs the exact Pi/TUI and CodeMode versions if they differ from the
@@ -102,7 +102,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 It does not alter the source checkout's dependencies or personal Pi settings.
 By default, the command reads the locked Pi/TUI version from `package-lock.json`
-(**1.8.0**) and tests **0.99.0** and that pair with locked CodeMode **2.3.0**.
+(**1.9.0**) and tests **0.99.0** and that pair with locked CodeMode **2.3.0**.
 `PI_OPENCODE_TEST_VERSION` accepts any exact stable Pi/TUI version in
 `>=0.99.0 <2.0.0`. To test a specific Pi version or check npm latest (on Node 24):
 
@@ -145,7 +145,7 @@ checked once per full run, not in every cell.
 
 | Trigger | CodeMode | Node | Pi/TUI | Full-suite cells |
 | --- | --- | --- | --- | ---: |
-| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.8.0) | 4 |
+| Push to `main` | Locked **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.9.0) | 4 |
 | Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, exact npm `latest` (`>=0.99.0 <2.0.0`) | 2 |
 
 A push runs up to six cells in one wave. If npm latest matches both the
@@ -197,6 +197,31 @@ modal run ci/modal_ci.py::latest
 The last command only resolves npm latest. The matrix logs the resolved version
 and records it in the GitHub job summary. The single-cell entrypoint also
 accepts `--codemode-version <exact version>` for an explicit test on Node 24.
+
+### Pi/TUI 1.9.0 development lockfile — 2026-12-10
+
+The default lockfile host moved from matching Pi/TUI **1.8.0** to **1.9.0**.
+CodeMode stays **2.3.0 || 2.5.1**, with the lockfile still on **2.3.0**. Effect
+**4.1.0**, Acorn **8.15.0**, and TypeBox **1.3.27** are unchanged. Pi **1.9.0**
+keeps `minimatch@11.0.9`, `cross-spawn@7.1.2`, and `undici@8.12.4`. The nested
+`standardwebhooks@1.3.0` pin under `@anthropic-ai/sdk` was not floated.
+Peer range stays **>= 0.99.0, < 2.0.0**.
+
+Published Pi **1.9.0** adds native `api()` lookup, a shorter native `codemode`
+description (`inlineBudget` default **0**), and `outputSchema` on
+`getAllTools()`. `@earendil-works/pi-tui` **1.9.0** changes only `fuzzy.js`
+plus the version. This extension does not call those new host APIs. Existing
+preflight, session, and renderer tests cover `api()` rejection, loadout
+guidance, and read-only `Container.render()` lines on both Pi **0.99.0** and
+**1.9.0**. No production source change.
+
+Local Linux x64 results (hosted Modal CI was not run):
+
+- Node **22.19.0**: `npm ci --ignore-scripts` exit 0. `npm audit --audit-level=moderate` exit 0 with 2 low findings (`minimatch` 11.0.9, GHSA-3924-r96c-gp9w, via the Pi peer). `npm audit --omit=peer --audit-level=moderate` exit 0, 0 vulnerabilities. `npm test` without `PI_OPENCODE_SDK`: 131 tests, 130 pass, 0 fail, 1 skip. With locked Pi **1.9.0**: 143 tests, 143 pass, 0 skip (`Actual SDK 1.9.0`).
+- `npm run test:pi-versions` exit 0 on Node **22.19.0** (CodeMode **2.3.0**) and Node **24.24.0** (CodeMode **2.3.0** and **2.5.1**). Each parent run: 2 pass, 0 fail. Each inner suite: 143 pass, 0 fail, 0 skip, for Pi/TUI **0.99.0** and **1.9.0**.
+- Packed `install.js` on Node **24.24.0**, loaded through Pi **1.9.0** `DefaultResourceLoader`: absent → **2.5.1** (methods dropped), existing **2.3.0** stays **2.3.0** (`toJSON()` runs), existing **2.3.1** → **2.5.1**. Each private tree had one shared Effect module.
+- `npm run test:install-security` on Node **24.24.0**: 4 pass, 0 fail. The separate Pi **1.9.0** host still resolves `minimatch@11.0.9` and `cross-spawn@7.1.2`; its audit is 2 low and 0 moderate.
+- `python -m unittest discover -s ci -p 'test_*.py'` on Python **3.11**: 13 pass, 0 fail. The Pi-only upgrade test simulates a lockfile at **1.8.0** and npm latest at **1.9.0** so it continues to check the extra Node 24 cell after future Pi lockfile bumps.
 
 ### CodeMode 2.5.1 and Pi/TUI 1.9.0 verification — 2026-12-09
 
