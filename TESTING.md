@@ -221,7 +221,7 @@ Local Linux x64 results (hosted Modal CI was not run):
 - `npm run test:pi-versions` exit 0 on Node **22.19.0** (CodeMode **2.3.0**) and Node **24.24.0** (CodeMode **2.3.0** and **2.5.1**). Each parent run: 2 pass, 0 fail. Each inner suite: 143 pass, 0 fail, 0 skip, for Pi/TUI **0.99.0** and **1.9.0**.
 - Packed `install.js` on Node **24.24.0**, loaded through Pi **1.9.0** `DefaultResourceLoader`: absent → **2.5.1** (methods dropped), existing **2.3.0** stays **2.3.0** (`toJSON()` runs), existing **2.3.1** → **2.5.1**. Each private tree had one shared Effect module.
 - `npm run test:install-security` on Node **24.24.0**: 4 pass, 0 fail. The separate Pi **1.9.0** host still resolves `minimatch@11.0.9` and `cross-spawn@7.1.2`; its audit is 2 low and 0 moderate.
-- `python -m unittest discover -s ci -p 'test_*.py'`: 12 pass, 1 fail. `test_full_matrix_adds_latest_pi_cell_when_only_pi_advances` still simulates npm latest Pi as **1.9.0**. That is no longer ahead of the lockfile, so the dispatcher correctly omits the duplicate Node 24 cell. The fixture needs a maintainer update in `ci/`; this change does not edit CI.
+- `python -m unittest discover -s ci -p 'test_*.py'` on Python **3.11**: 13 pass, 0 fail. The Pi-only upgrade test simulates a lockfile at **1.8.0** and npm latest at **1.9.0** so it continues to check the extra Node 24 cell after future Pi lockfile bumps.
 
 ### CodeMode 2.5.1 and Pi/TUI 1.9.0 verification — 2026-12-09
 

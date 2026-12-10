@@ -60,11 +60,16 @@ class ModalCITests(unittest.TestCase):
             self.assertTrue(all(call.args[2] == "" for call in run.call_args_list))
 
     def test_full_matrix_adds_latest_pi_cell_when_only_pi_advances(self):
-        locked = ci.locked_pi_version()
-        with patch.object(ci, "run_tests") as run, patch.object(ci, "resolve_latest") as resolve:
-            resolve.remote.return_value = {"codemode": "2.3.0", "pi": "1.9.0"}
+        locked_pi, latest_pi = "1.8.0", "1.9.0"
+        with (
+            patch.object(ci, "locked_pi_version", return_value=locked_pi),
+            patch.object(ci, "run_tests") as run,
+            patch.object(ci, "resolve_latest") as resolve,
+        ):
+            resolve.remote.return_value = {"codemode": "2.3.0", "pi": latest_pi}
             ci.matrix()
-            expected = [(node, pi, "") for node in ("22.19.0", "24.x") for pi in ("0.99.0", locked)] + [("24.x", "1.9.0", "")]
+            expected = [(node, pi, "") for node in ("22.19.0", "24.x") for pi in ("0.99.0", locked_pi)]
+            expected.append(("24.x", latest_pi, ""))
             self.assertCountEqual([call.args for call in run.call_args_list], expected)
 
     def test_matrix_finishes_other_cells_and_propagates_failure(self):
