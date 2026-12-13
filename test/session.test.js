@@ -26,6 +26,7 @@ test("isolated real Pi SDK session", { skip: !sdk && "set PI_OPENCODE_SDK to a l
   const hooks = [];
   const callUpdates = [];
   const names = ["codemode", "codemode_o", "safe_echo", "safe_slow", "safe_denied", "safe_structured", "safe_deferred"];
+  let fixtureApi;
   let session;
   try {
     const settingsManager = pi.SettingsManager.inMemory({ defaultTools: names, cacheWarming: "off", compaction: { enabled: false }, retry: { enabled: false } });
@@ -34,6 +35,7 @@ test("isolated real Pi SDK session", { skip: !sdk && "set PI_OPENCODE_SDK to a l
       noExtensions: true, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true,
       additionalExtensionPaths: [],
       extensionFactories: [pi.createCodemodeExtension(), createOpenCodeModeExtension(), (api) => {
+        fixtureApi = api;
         const register = (name, parameters, execute, extra = {}) => api.registerTool({ name, label: name, description: "Safe in-memory test stub", parameters, execute, ...extra });
         register("safe_echo", Type.Object({ value: Type.Number() }), async (_id, args) => {
           state.echoRuns++;
@@ -202,6 +204,36 @@ test("isolated real Pi SDK session", { skip: !sdk && "set PI_OPENCODE_SDK to a l
       const deferredCall = await run('return await tools.safe_deferred({});');
       assert.equal(deferredCall.isError, false);
       assert.equal(JSON.parse(deferredCall.content[0].text), "from-deferred");
+    });
+    await t.test("OpenCode discovery and dispatch do not wait for an unregistered namespace", { timeout: 5000 }, async (t) => {
+      const { promise: ready, resolve } = Promise.withResolvers();
+      const namespace = "safe_pending";
+      const toolName = `${namespace}__fetch`;
+      try {
+        // Newer Pi can advertise a namespace to native codemode before its
+        // tools register. Minimum Pi exercises the same unknown-tool contract.
+        if (typeof fixtureApi.registerPendingNamespace === "function") {
+          fixtureApi.registerPendingNamespace({ name: namespace }, ready);
+          assert.ok(fixtureApi.getPendingNamespaces().some((entry) => entry.namespace.name === namespace));
+          t.diagnostic("Pi has a real pending namespace while both OpenCode calls run");
+        }
+        const definition = session.agent.state.tools.find((entry) => entry.name === "codemode_o");
+        assert.ok(definition);
+        assert.doesNotMatch(definition.description, /safe_pending/);
+
+        const found = await run('return search({ query: "", limit: 20 });');
+        assert.equal(found.isError, false);
+        const paths = JSON.parse(found.content[0].text).items.map(({ path }) => path).sort();
+        assert.deepEqual(paths, ["deferred", "denied", "echo", "slow", "structured"].map((name) => `tools.safe_${name}`));
+
+        const unknown = await run(`return await tools.${toolName}({});`);
+        assert.equal(unknown.isError, true);
+        assert.equal(unknown.details.error.kind, "UnknownTool");
+        assert.deepEqual(unknown.details.calls, []);
+        assert.ok(!hooks.some((event) => event.name === toolName));
+      } finally {
+        resolve();
+      }
     });
     await t.test(`CodeMode ${installedCodeModeVersion()} input conversion still passes through Pi validation and hooks`, async () => {
       const legacy = currentSerializationProfile() === "legacy";

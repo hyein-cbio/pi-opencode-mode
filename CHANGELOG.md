@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update the development/test lockfile to matching Pi/TUI **1.10.0**. Only
+  the Pi package family changes; TypeBox **1.3.27** and host security pins
+  (`undici@8.12.4`, `minimatch@11.0.9`, `cross-spawn@7.1.2`) are unchanged.
+  Keep the public Pi/TUI peer range and both CodeMode endpoints unchanged.
+- Test that `codemode_o` does not wait for or dispatch tools in Pi's pending
+  namespaces, and that mixed-width text still truncates at grapheme boundaries
+  and preserves Pi’s shell background. No extension runtime changes.
 - Refresh the default development/test lockfile from matching Pi/TUI **1.8.0**
   to **1.9.0**. The public peer range stays **>= 0.99.0, < 2.0.0**. The
   checkout stays locked on CodeMode **2.3.0**, and the verified latest endpoint

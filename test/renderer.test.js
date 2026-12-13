@@ -3,7 +3,7 @@ import test from "node:test";
 import { stripVTControlCharacters } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { createCodemodeExtension, initTheme } from "@earendil-works/pi-coding-agent";
-import { Box, visibleWidth } from "@earendil-works/pi-tui";
+import { Box, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { createOpenCodeModeExtension } from "../index.js";
 import { createOpenCodeRenderers, formatDuration } from "../renderer.js";
 
@@ -105,7 +105,7 @@ test("call rows keep Pi's state-colored shell background through truncation and 
     },
   };
   const value = result("", { calls: Array.from({ length: 10 }, () => ({
-    name: "read", args: JSON.stringify({ path: "한😀long_path/".repeat(30) }),
+    name: "read", args: JSON.stringify({ path: "─ЖΩ界е\u0483👩‍💻한long_path/".repeat(30) }),
     status: "ok", durationMs: 70,
   })) });
   const snapshot = structuredClone(value);
@@ -144,6 +144,13 @@ test("call rows keep Pi's state-colored shell background through truncation and 
     }
   }
   assert.deepEqual(value, snapshot, "background fixes never change stored results");
+});
+
+test("Pi TUI measures mixed-width text and truncates whole graphemes", () => {
+  const mixed = "─ЖΩ界е\u0483👩‍💻";
+  assert.equal(visibleWidth(`\x1b[42m${mixed}\x1b[49m`), 8);
+  assert.equal(stripVTControlCharacters(truncateToWidth(mixed, 6, "…")), "─ЖΩ界…");
+  assert.equal(stripVTControlCharacters(truncateToWidth(mixed, 7, "…")), "─ЖΩ界е\u0483…");
 });
 
 test("collapsed calls show the last eight in bounded rows, expanded shows all retained previews", () => {
