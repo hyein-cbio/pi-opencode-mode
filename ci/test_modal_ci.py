@@ -27,9 +27,9 @@ class ModalCITests(unittest.TestCase):
     def test_endpoints_match_the_lockfile_and_minimum_pi(self):
         manifest = ci.json.loads((ci.ROOT / "package.json").read_text())
         versions = manifest["dependencies"]["@opencode/codemode"].split(" || ")
-        self.assertEqual(len(versions), 2)
+        self.assertEqual(versions, ["2.3.0", "2.6.1"])
         packages = ci.json.loads((ci.ROOT / "package-lock.json").read_text())["packages"]
-        self.assertEqual(packages["node_modules/@opencode/codemode"]["version"], versions[0])
+        self.assertEqual(packages["node_modules/@opencode/codemode"]["version"], versions[-1])
         locked = ci.locked_pi_version()
         self.assertTrue(ci.is_supported_pi_version(locked))
         for name in ("pi-coding-agent", "pi-tui"):
@@ -81,7 +81,7 @@ class ModalCITests(unittest.TestCase):
             with self.assertRaises(RuntimeError) as failure:
                 ci.matrix()
             self.assertEqual(run.call_count, 6)
-            self.assertIn("Node 22.19.0 / Pi 0.99.0 / CodeMode 2.3.0 (locked)", str(failure.exception))
+            self.assertIn("Node 22.19.0 / Pi 0.99.0 / CodeMode 2.3.0 (baseline)", str(failure.exception))
             self.assertIn("Node 24.x / Pi 1.9.0 / CodeMode 9.8.7 (npm latest)", str(failure.exception))
 
     def test_lookup_failure_does_not_report_or_fall_back_to_the_locked_version(self):

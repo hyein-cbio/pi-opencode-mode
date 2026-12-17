@@ -79,7 +79,7 @@ Plain `pi install npm:pi-opencode-mode` (optionally append `@<version>`) or a
 [Git tag](https://github.com/hyein-cbio/pi-opencode-mode/releases) install uses
 Pi’s normal dependency resolution and **does not** apply this policy. The
 source checkout’s `npm ci` also does not apply it: that always installs the
-locked development baseline.
+locked CodeMode **2.6.1** runtime (Node.js 24 or later).
 
 Restart Pi after installation. To explicitly enable both code tools:
 
@@ -93,9 +93,9 @@ into your project.
 
 ## Quick start
 
-Requires **Node.js >= 22.19.0** for the locked CodeMode **2.3.0** checkout,
+Requires **Node.js >= 24** for the locked CodeMode **2.6.1** checkout,
 plus npm, Git, and **Pi >= 0.99.0, < 2.0.0** with a configured model/provider.
-CodeMode **2.5.1** requires **Node.js >= 24**. Check `node --version` and
+CodeMode **2.3.0** supports Node.js **>= 22.19.0**. Check `node --version` and
 `pi --version`; if you are new to Pi, see its
 [quickstart](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/quickstart.md).
 In Pi, `/login` configures a provider and `/model` chooses a model. The extension
@@ -310,10 +310,10 @@ The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions.
 ## CodeMode runtime version and tool input serialization
 
 The extension supports two exact `@opencode/codemode` versions: the **2.3.0**
-baseline and **2.5.1**, the latest verified release in the
+baseline and **2.6.1**, the latest verified release in the
 [`package.json` dependency](package.json). CodeMode package versions
-are independent of the OpenCode CLI. The **2.5.1** endpoint uses
-`psychoscript@0.16.0`, which requires **Node.js >= 24**.
+are independent of the OpenCode CLI. The **2.6.1** endpoint uses
+`psychoscript@0.20.0`, which requires **Node.js >= 24**.
 
 The npm dependency, installer, and runtime all use the same two exact
 versions. The installer refuses an unverified npm `latest` before changing
@@ -331,7 +331,7 @@ rather than string `search("query")`, and do not rely on guest `Buffer` across
 versions. See [the comparison](TESTING.md#codemode-tool-input-serialization).
 
 A host result nested more than **32** levels fails on **2.3.0** (`maximum depth of 32`).
-**2.5.1** accepts that nesting through **256** levels and rejects **257**. The
+**2.6.1** accepts that nesting through **256** levels and rejects **257**. The
 extension does not choose this cap, suspend a run, or pass CodeMode's tool-context
 fields (`again`, `suspending`, `idempotent`) through to Pi. The Pi call still
 receives only the decoded arguments.
@@ -434,7 +434,8 @@ peer compatibility range stays **>= 0.99.0, < 2.0.0**. After `npm ci`, use
 peers alone does not establish that an installed Pi host is safe.
 
 `npm run test:pi-versions` is a separate, **network/install-enabled** compatibility
-matrix. Each disposable copy first installs and audits the default lockfile
+matrix. Each disposable copy first installs and audits the checkout lockfile
+(on Node 22, a temporary copy pinned to CodeMode **2.3.0**)
 (failing on moderate/high findings), then uses the exact Pi/TUI pair for that
 cell without saving overrides. By default it derives the upper Pi/TUI endpoint
 from `package-lock.json` (**1.10.0**) and tests **0.99.0** and that locked pair

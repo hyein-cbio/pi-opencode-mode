@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { findPackageJSON } from "node:module";
-import { baseline, verifiedLatest } from "../../codemode-versions.js";
+import { baseline, CODEMODE_VERSIONS } from "../../codemode-versions.js";
 
 export function installedCodeModeVersion() {
   return JSON.parse(readFileSync(findPackageJSON(import.meta.resolve("@opencode/codemode")), "utf8")).version;
 }
 export function currentSerializationProfile(version = installedCodeModeVersion()) {
   if (version === baseline) return "legacy";
-  if (version === verifiedLatest) return "dropsMethods";
+  if (CODEMODE_VERSIONS.includes(version)) return "dropsMethods";
 }
 
 // Programs used against both the Pi bridge and the public upstream runtime.

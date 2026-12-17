@@ -7,7 +7,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes and release history.
 
 ## Host dependency security
 
-The default source-checkout lockfile selects matching Pi/TUI **1.8.0**.
+The default source-checkout lockfile selects matching Pi/TUI **1.10.0**.
 That release depends on `cross-spawn@7.1.2` and `minimatch@11.0.9`, so the
 checkout no longer overrides either package. The lockfile keeps the previously
 resolved `standardwebhooks@1.3.0` under `@anthropic-ai/sdk`. A fresh Pi 1.8.0

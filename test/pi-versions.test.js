@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { baseline } from "../codemode-versions.js";
+import { baseline, verifiedLatest } from "../codemode-versions.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
@@ -51,7 +51,8 @@ function run(args, cwd, env = {}) {
 // Opt-in network/install suite. Never modifies the source checkout's dependency
 // tree and never shares a fixed temp directory with other runs.
 for (const version of versions) {
-  const lane = `full suite with ${override ? `CodeMode ${override}` : "locked CodeMode"}`;
+  const codemodeVersion = override ?? baseline;
+  const lane = `full suite with CodeMode ${codemodeVersion}`;
   test(`${lane} on Pi SDK ${version}`, { timeout: 180_000 }, async (t) => {
     const dir = await mkdtemp(join(tmpdir(), "pi-opencode-compat-"));
     try {
@@ -61,14 +62,22 @@ for (const version of versions) {
       const lockBefore = await readFile(join(dir, "package-lock.json"), "utf8");
       const defaultLock = JSON.parse(lockBefore);
       const lockedCodeMode = defaultLock.packages[codeModePath].version;
-      const codemodeVersion = override ?? lockedCodeMode;
-      assert.equal(lockedCodeMode, baseline, "lockfile must use the legacy baseline");
+      assert.equal(lockedCodeMode, verifiedLatest);
       const baseFlags = ["--ignore-scripts", "--no-audit", "--no-fund"];
+      // Node 22 cannot install psychoscript under engine-strict. Prepare and
+      // audit a baseline lock in the disposable copy, never the source tree.
+      const legacyNode = Number(process.versions.node.split(".")[0]) < 24;
+      const initialVersion = legacyNode ? baseline : lockedCodeMode;
+      if (legacyNode) {
+        const pin = await run(["install", ...baseFlags, "--package-lock-only", "--save-exact",
+          "@opencode/codemode@" + baseline], dir);
+        assert.equal(pin.code, 0, pin.output);
+      }
       const install = await run(["ci", ...baseFlags], dir);
       assert.equal(install.code, 0, install.output);
       const defaultPi = defaultLock.packages["node_modules/@earendil-works/pi-coding-agent"].version;
       const readPackage = async (path) => JSON.parse(await readFile(join(dir, path, "package.json"), "utf8"));
-      assert.equal((await readPackage(codeModePath)).version, lockedCodeMode, "audit the default runtime before any override");
+      assert.equal((await readPackage(codeModePath)).version, initialVersion, "audit the default runtime before any override");
       for (const name of ["pi-coding-agent", "pi-tui"]) {
         const key = `node_modules/@earendil-works/${name}`;
         const installed = JSON.parse(await readFile(join(dir, key, "package.json"), "utf8"));
@@ -78,7 +87,11 @@ for (const version of versions) {
       const audit = await run(["audit", "--audit-level=moderate"], dir);
       assert.equal(audit.code, 0, audit.output);
       t.diagnostic(`Default Pi/TUI ${defaultPi}: moderate/high audit passed before compatibility override`);
-      if (version !== defaultPi || codemodeVersion !== lockedCodeMode) {
+      if (legacyNode) {
+        await writeFile(join(dir, "package.json"), manifestBefore);
+        await writeFile(join(dir, "package-lock.json"), lockBefore);
+      }
+      if (version !== defaultPi || codemodeVersion !== initialVersion) {
         // When replacing the SDK, pin CodeMode too: npm may otherwise resolve
         // the public range afresh instead of preserving the audited baseline.
         const alternate = await run(["install", ...baseFlags, "--no-save", "--package-lock=false",

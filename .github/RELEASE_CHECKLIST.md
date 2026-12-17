@@ -7,8 +7,8 @@ and release/tag creation are explicit maintainer actions.
 
 - [ ] Review the diff; ensure `package.json`, the lockfile top level and its root
       package entry all agree on the release version. Check that the CodeMode
-      dependency declares exactly the baseline (`2.3.0`) and verified npm
-      latest, the lockfile uses the baseline, and Effect and Acorn stay exact.
+      dependency lists exactly the baseline (`2.3.0`) and latest verified release,
+      the lockfile uses the latest verified version, and Effect and Acorn stay exact.
 - [ ] Check that the release notes explain how custom `toJSON()` differs between
       supported CodeMode versions.
 - [ ] Run `npm ci`, `npm audit`, and the clean-copy suites for both CodeMode

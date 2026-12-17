@@ -48,12 +48,12 @@ test("package is one OpenCode-backed pi extension", () => {
   assert.ok(changelog.includes(`## ${pkg.version} —`), "document the package version");
   assert.deepEqual(pkg.pi.extensions, ["./index.js"]);
   assert.deepEqual(Object.keys(pkg.dependencies).sort(), ["@opencode/codemode", "acorn", "effect"]);
-  assert.equal(CODEMODE_VERSIONS.length, 2);
+  assert.deepEqual(CODEMODE_VERSIONS, ["2.3.0", "2.6.1"]);
   assert.equal(baseline, "2.3.0");
   assert.match(verifiedLatest, /^\d+\.\d+\.\d+$/u);
   assert.notEqual(verifiedLatest, baseline);
   assert.equal(pkg.bin["pi-opencode-mode-install"], "./install.js");
-  assert.equal(lock.packages["node_modules/@opencode/codemode"].version, baseline, "the development baseline still covers the oldest supported runtime");
+  assert.equal(lock.packages["node_modules/@opencode/codemode"].version, verifiedLatest, "the checkout uses the latest verified runtime");
   assert.equal(pkg.dependencies.effect, "4.1.0");
   assert.equal(pkg.dependencies.acorn, "8.15.0");
 });

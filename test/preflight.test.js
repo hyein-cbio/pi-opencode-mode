@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { CodeMode, Tool } from "@opencode/codemode";
 import { Effect } from "effect";
-import { baseline, verifiedLatest } from "../codemode-versions.js";
+import { baseline, CODEMODE_VERSIONS } from "../codemode-versions.js";
 import { checkOpenCodeCompatibility } from "../route.js";
 import { createOpenCodeModeExtension } from "../index.js";
 import { command, escapedSource, rawNewlineSource } from "./fixtures/preflight-source.js";
@@ -247,7 +247,7 @@ function nestingDepth(value) {
 test("host result nesting follows the installed runtime depth cap and is not forwarded as Pi arguments", async () => {
   const codemodeEntry = import.meta.resolve("@opencode/codemode");
   const installed = JSON.parse(readFileSync(new URL("../package.json", codemodeEntry), "utf8")).version;
-  assert.ok(installed === baseline || installed === verifiedLatest, installed);
+  assert.ok(CODEMODE_VERSIONS.includes(installed), installed);
   const run = async (depth) => {
     const calls = [];
     const code = `return await tools.nest({ depth: ${depth} });`;
@@ -323,7 +323,7 @@ test("host calls receive an idempotency key without changing input or call accou
     tools: { host },
     limits: { timeoutMs: 5_000, maxToolCalls: 4, maxOutputBytes: 4_096 },
   });
-  // Test the API used by the bridge, not the full runtime shape: 2.5.1 also
+  // Test the API used by the bridge, not the full runtime shape: 2.6.1 also
   // exposes experimental sessions that this extension does not use.
   const bridge = readFileSync(new URL("../index.js", import.meta.url), "utf8");
   assert.match(bridge, /runtime\.execute\(/);

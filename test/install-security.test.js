@@ -122,10 +122,11 @@ test("isolated installation and Pi host dependency security", { timeout: 300_000
     assert.equal(sdkManifest.dependencies["cross-spawn"], "7.1.2");
     await checkHost(sdk, "11.0.9", "7.1.2");
     audit(checkout, [0]);
-    await checkExtension(sdk, checkout, work, baseline);
+    await checkExtension(sdk, checkout, work, verifiedLatest);
   });
 
-  const [packed] = JSON.parse(npm(["pack", "--ignore-scripts", "--json", "--pack-destination", dir], checkout));
+  const report = JSON.parse(npm(["pack", "--ignore-scripts", "--json", "--pack-destination", dir], checkout));
+  const packed = Array.isArray(report) ? report[0] : report[extensionName]; // npm 12 keys by package name.
   assert.ok(!packed.files.some(({ path }) => path === "npm-shrinkwrap.json" || path.startsWith("node_modules/")));
   const tarball = pathToFileURL(join(dir, packed.filename)).href;
   await writeFile(join(hostProject, "package.json"), JSON.stringify({ name: "isolated-pi-host", private: true }));
@@ -149,8 +150,12 @@ test("isolated installation and Pi host dependency security", { timeout: 300_000
 
   await t.test("packed installer keeps the selected CodeMode and host dependencies in separate trees", async () => {
     const installerEnv = { ...env, PI_CODING_AGENT_DIR: installerAgent };
+    const legacy = join(dir, "legacy");
+    await mkdir(legacy);
+    await writeFile(join(legacy, "package.json"), JSON.stringify({ private: true }));
+    npm(["install", ...installFlags, "--save-exact", "@opencode/codemode@" + baseline], legacy);
     const target = npm(["exec", "--yes", "--ignore-scripts", "--legacy-peer-deps", `--package=${tarball}`,
-      "--", `${extensionName}-install`, "--from", checkout], work, installerEnv);
+      "--", `${extensionName}-install`, "--from", legacy], work, installerEnv);
     const prefix = join(installerAgent, `${extensionName}-runtime`);
     const extension = await checkPrivateTree(prefix);
     assert.equal(target.trim().split(/\r?\n/u).at(-1), extension);

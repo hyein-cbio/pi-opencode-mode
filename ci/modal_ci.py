@@ -75,7 +75,7 @@ def validate_versions(pi_version, codemode_version):
 def _run_tests(pi_version, codemode_version=""):
     validate_versions(pi_version, codemode_version)
     env = {**os.environ, "PI_OPENCODE_TEST_VERSION": pi_version}
-    # An inherited override must not change a locked baseline cell.
+    # An inherited override must not change a baseline cell.
     env.pop("PI_OPENCODE_CODEMODE_VERSION", None)
     if codemode_version:
         env["PI_OPENCODE_CODEMODE_VERSION"] = codemode_version
@@ -148,7 +148,7 @@ def latest():
 
 @app.local_entrypoint()
 def matrix(latest_only: bool = False):
-    """Check the locked baseline and npm latest, or only npm latest on schedule."""
+    """Check the legacy baseline and npm latest, or only npm latest on schedule."""
     manifest = json.loads((ROOT / "package.json").read_text())
     baseline = manifest["dependencies"][CODEMODE_PACKAGE].split(" || ")[0]
     locked_pi = locked_pi_version()
@@ -171,7 +171,7 @@ def matrix(latest_only: bool = False):
         pending = {pool.submit(run_tests, *cell): cell for cell in cells}
         for future in as_completed(pending):
             node, pi, version = pending[future]
-            lane = f"CodeMode {version} (npm latest)" if version else f"CodeMode {baseline} (locked)"
+            lane = f"CodeMode {version} (npm latest)" if version else f"CodeMode {baseline} (baseline)"
             label = f"Node {node} / Pi {pi} / {lane}"
             try:
                 future.result()
