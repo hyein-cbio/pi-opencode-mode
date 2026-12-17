@@ -60,6 +60,30 @@ test("Pi-specific references and options select native before any work", () => {
   ]) assert.equal(select(code).route, "codemode", code);
 });
 
+test("only proven lexical text data bindings are exempt from native-name checks", () => {
+  for (const code of [
+    'const text = "ok"; return {text};',
+    'let text = ""; { text += "a"; } return text.length;',
+    'function f() { const text = "abc"; return text.length; } return f();',
+    'let text = "a"; { let text = "b"; text += "c"; } return text;',
+  ]) assert.equal(select(code).route, "codemode_o", code);
+  for (const code of [
+    'return text; let text = "";',
+    'let text = ""; { text += "a"; let text = "b"; }',
+    '{ let text = ""; } return text;',
+    '{ const text = ""; } { return {text}; }',
+    'function f() { let text = ""; } return text;',
+    'let text = ""; return () => text;',
+    'let text = ""; return text("x");',
+    'let text = text;', 'let text;', 'var text = "";', 'const text = () => 1;',
+    'let text = ""; try {} catch (text) {}',
+    'let text = ""; { const {text} = obj; }',
+    'let text = ""; for (let text of xs) {}',
+    'const f = (text) => text;', 'for (let text = ""; false;) {} return text;',
+    'const \\u0074ext = ""; return text;',
+  ]) assert.deepEqual(checkOpenCodeCompatibility(code).reasons, ["native-name:text"], code);
+});
+
 test("Pi's api discovery global is rejected like other native names", () => {
   for (const code of [
     'return await api("bash");', 'const discover = api; return discover("bash");',

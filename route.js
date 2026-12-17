@@ -44,6 +44,16 @@ function propertyName(node, parent, key) {
     (parent?.type === "Property" && key === "key" && !parent.computed && !parent.shorthand);
 }
 
+// Only a standalone lexical string declaration in a statement list proves
+// a local `text` binding. Never infer one from a loop head, pattern or var.
+function isTextDeclaration(statement) {
+  if (statement.type !== "VariableDeclaration" || !["let", "const"].includes(statement.kind) ||
+      statement.declarations.length !== 1) return false;
+  const { id, init } = statement.declarations[0];
+  return id.type === "Identifier" && id.name === "text" && init?.type === "Literal" &&
+    typeof init.value === "string";
+}
+
 function parserDiagnostic(error, code) {
   const offset = (value) => Number.isInteger(value) && value >= 0 && value <= code.length;
   // Acorn source errors carry a valid source offset. A bare SyntaxError from
@@ -103,7 +113,7 @@ export function checkOpenCodeCompatibility(code, parseSource = parse) {
   const pending = [{ node: ast, depth: 0 }];
   let count = 0;
   while (pending.length) {
-    const { node, parent, key, depth } = pending.pop();
+    const { node, parent, key, depth, localText } = pending.pop();
     if (++count > PREFLIGHT_LIMITS.maxNodes || depth > PREFLIGHT_LIMITS.maxDepth) return rejected("source-too-complex");
     if (!SYNTAX.has(node.type)) return rejected(`unsupported-syntax:${node.type}`);
     // Admit only the verified String.raw tag, not arbitrary tagged calls. Walk
@@ -120,15 +130,25 @@ export function checkOpenCodeCompatibility(code, parseSource = parse) {
     if (node.type === "NewExpression" && (node.callee.type !== "Identifier" || !CONSTRUCTORS.has(node.callee.name))) {
       return rejected("uncertain-constructor");
     }
-    // Even shadowed Pi names are conservatively rejected. No fragile regex scan of source.
     if (node.type === "Identifier" && NATIVE_NAMES.has(node.name) && !propertyName(node, parent, key)) {
-      return rejected(`native-name:${node.name}`);
+      if (node.name !== "text" || !localText || node.start < localText.start || key === "callee" ||
+          code.slice(node.start, node.end) !== "text") return rejected(`native-name:${node.name}`);
     }
+    // The nearest declaration shadows the whole block, even before its start.
+    // A string literal initializer cannot itself contain a reference to text.
+    const declaration = node.type === "Program" || node.type === "BlockStatement"
+      ? node.body.find(isTextDeclaration) : undefined;
+    const binding = declaration ? declaration.declarations[0].id : localText;
+    const functionScope = node.type === "FunctionDeclaration" || node.type === "FunctionExpression" ||
+      node.type === "ArrowFunctionExpression";
     for (const [key, value] of Object.entries(node)) {
       const children = Array.isArray(value) ? value : [value];
+      // Do not infer closure captures or exempt unrelated binding patterns.
+      const reset = functionScope || (node.type === "CatchClause" && key === "param") ||
+        (node.type === "VariableDeclarator" && key === "id" && value !== binding);
       for (const child of children) {
         if (child && typeof child === "object" && typeof child.type === "string") {
-          pending.push({ node: child, parent: node, key, depth: depth + 1 });
+          pending.push({ node: child, parent: node, key, depth: depth + 1, localText: reset ? undefined : binding });
         }
       }
     }

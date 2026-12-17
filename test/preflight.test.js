@@ -9,7 +9,7 @@ import { baseline, CODEMODE_VERSIONS } from "../codemode-versions.js";
 import { checkOpenCodeCompatibility } from "../route.js";
 import { createOpenCodeModeExtension } from "../index.js";
 import { command, escapedSource, rawNewlineSource } from "./fixtures/preflight-source.js";
-import { currentSerializationProfile } from "./fixtures/tool-input-serialization.js";
+import { currentSerializationProfile, installedCodeModeVersion } from "./fixtures/tool-input-serialization.js";
 
 function registeredTool(options) {
   let tool;
@@ -20,6 +20,31 @@ const forbiddenContext = {
   get tools() { assert.fail("must reject before constructing runtime"); },
   executeTool() { assert.fail("no host calls or native delegation"); },
 };
+
+test("string-length-1000 executes with local text, but an out-of-scope reference blocks all effects", async () => {
+  const code = 'let text = ""; for (let i=0;i<1000;i++) text += "a"; return text.length';
+  const tool = registeredTool();
+  const result = await tool.execute("length", { code }, undefined, undefined, { tools: [] });
+  assert.equal(result.details.ok, true, result.content[0].text);
+  assert.equal(result.content[0].text, "1000");
+  const blocked = await tool.execute("scope", {
+    code: 'await tools.write({}); { let text = ""; } text("done");',
+  }, undefined, undefined, forbiddenContext);
+  assert.deepEqual(blocked.details.preflight.reasons, ["native-name:text"]);
+});
+
+test("class methods stay outside the bridge allowlist even when the runtime supports them", async () => {
+  const code = 'class Counter { value() { return 42; } } return new Counter().value();';
+  if (installedCodeModeVersion() === "2.6.1") {
+    const direct = await Effect.runPromise(CodeMode.make({ tools: {} }).execute(code));
+    assert.equal(direct.value, 42);
+  }
+  for (const source of [code, 'class Counter { value() { return 42; } }']) {
+    const result = await registeredTool().execute("class", { code: source }, undefined, undefined, forbiddenContext);
+    assert.equal(result.details.error.kind, "NativeCodemodeRequired");
+    assert.match(result.details.preflight.reasons[0], /^(uncertain-constructor|unsupported-syntax:ClassDeclaration)$/u);
+  }
+});
 
 test("regex log extraction executes the formerly rejected program with stub host tools", async () => {
   const code = String.raw`const log = await tools.read({path:"test-log.txt"});
