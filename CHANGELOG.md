@@ -1,26 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.5 — 2026-12-17
 
-- Update the development/test lockfile to matching Pi/TUI **1.10.0**. Only
-  the Pi package family changes; TypeBox **1.3.27** and host security pins
-  (`undici@8.12.4`, `minimatch@11.0.9`, `cross-spawn@7.1.2`) are unchanged.
-  Keep the public Pi/TUI peer range and both CodeMode endpoints unchanged.
-- Test that `codemode_o` does not wait for or dispatch tools in Pi's pending
-  namespaces, and that mixed-width text still truncates at grapheme boundaries
-  and preserves Pi’s shell background. No extension runtime changes.
-- Refresh the default development/test lockfile from matching Pi/TUI **1.8.0**
-  to **1.9.0**. The public peer range stays **>= 0.99.0, < 2.0.0**. The
-  checkout stays locked on CodeMode **2.3.0**, and the verified latest endpoint
-  stays **2.5.1**. Effect **4.1.0**, Acorn **8.15.0**, and TypeBox **1.3.27**
-  are unchanged. Pi **1.9.0** keeps `minimatch@11.0.9`, `cross-spawn@7.1.2`,
-  and `undici@8.12.4`. The lockfile still nests `standardwebhooks@1.3.0` under
-  `@anthropic-ai/sdk` rather than floating that caret range.
-- No extension runtime change. Pi **1.9.0** adds native `api()` lookup, moves
-  native `codemode` tool listings into a prompt section (`inlineBudget` default
-  **0**), and includes `outputSchema` on `getAllTools()`. `codemode_o` still
-  rejects `api()` before any host call. Existing preflight, session, and
-  renderer coverage is what checks Pi **0.99.0** and **1.9.0**.
+- Move the checkout to OpenCode CodeMode **2.6.1** (Node.js **>= 24**) and
+  matching Pi/TUI **1.10.0**. Replace **2.5.1** in the runtime allowlist while
+  retaining **2.3.0** for Node.js **>= 22.19.0**. Effect stays at **4.1.0**.
+  For tool inputs, **2.6.1** drops custom `toJSON()` methods; **2.3.0** runs them.
+- Allow local `let text` and `const text` string literals in preflight without
+  admitting Pi’s global `text()`, ambiguous bindings or out-of-scope references.
+- Test pending Pi namespaces and grapheme-safe truncation. Keep the Pi/TUI
+  peer range, tool budgets and class restrictions unchanged.
+- Refresh the [registered-tool benchmark](README.md#benchmark-snapshot):
+  lower warm median and p95 latency than native Pi in all 70 shared timed
+  cases on the December 17 run.
 
 ## 0.2.4 — 2026-12-09
 

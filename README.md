@@ -1,13 +1,12 @@
 # pi-opencode-mode
 
-A small Pi extension that leaves native `codemode` in place and lets you choose OpenCode CodeMode too.
+Run short JavaScript programs against Pi tools with **`codemode_o`**, powered by OpenCode CodeMode. Keep Pi’s native `codemode` right alongside it.
 
-See the [changelog](CHANGELOG.md) for release details and
-[npm](https://www.npmjs.com/package/pi-opencode-mode) for published versions.
+**70 head-to-head cases. Lower median and p95 latency in all 70.** In the [December benchmark](#benchmark-snapshot), `codemode_o` ran a read-and-reduce task **24.76× faster** than native Pi (0.521 vs 12.905 ms) and a 64-call dependency graph **2.17× faster** (11.427 vs 24.805 ms). Those are warm tool medians, not whole assistant turns.
 
-It registers **`codemode_o`**, backed by `@opencode/codemode` and Effect 4.1.0: another execution option for short, self-contained JavaScript-like programs that call Pi tools. Host calls retain Pi's validation, permission/result hooks, and nested-call audit; cancellation waits for host cleanup, and output keeps bounded, visible diagnostics.
+You still get Pi’s argument validation, permission and result hooks, and nested-call audit. Cancellation waits for host cleanup. If a program falls outside the supported subset, preflight rejects it before execution. The extension never switches tools or replays a failed program.
 
-Short programs can be quick: see the [benchmark snapshot](#benchmark-snapshot) for measured comparisons with native `codemode`. Both can batch tool calls; this extension lets you use the OpenCode interpreter in Pi without replacing the native tool. Performance depends on the workload, and lower latency does not imply stronger isolation. You choose the tool: preflight can reject an unsuitable OpenCode program, but never switches tools or falls back automatically.
+[Install](#install) · [Benchmark results](#benchmark-snapshot) · [Which tool to use](#when-to-choose-which-tool) · [Changelog](CHANGELOG.md) · [npm](https://www.npmjs.com/package/pi-opencode-mode)
 
 ## At a glance
 
@@ -141,59 +140,40 @@ If the tool is missing, check startup load errors and the absolute `-e` path, ru
 
 ## Benchmark snapshot
 
-**18.1× faster on the small-program control, 14.1× on read/reduce, and 3.7× on
-parallel context collection** in a recorded
-[pi-codemode-bench](https://github.com/hyein-cbio/pi-codemode-bench) run.
-These are ratios of native Pi to `codemode_o` **median tool latency**, not
-end-to-end assistant speedups; ratios use the unrounded source measurements.
+### Head to head with native Pi
 
-The table below copies the benchmark's preselected ten-case cross-section,
-including a CPU-heavy case where native Pi wins. Values are **median / p95 in
-milliseconds** (lower is better).
+[pi-codemode-bench](https://github.com/hyein-cbio/pi-codemode-bench/blob/cddd47385f974d4f7440dc21fcd41bee43e0a99f/README.md#opencode-codemode-210-vs-261) ran the **actual registered Pi tools** on December 17, 2026. On all **70 cases** eligible for timing on both tools, `codemode_o` had a lower warm median **and** a lower p95. Five of the benchmark’s ten preselected examples below finished in under a millisecond at the median.
 
-| Case | Native Pi `codemode` median / p95 (ms) | `codemode_o` median / p95 (ms) |
-|---|---:|---:|
-| even-squares-10 | 10.158 / 10.803 | 0.561 / 0.803 |
-| read-reduce | 9.904 / 11.376 | 0.705 / 1.668 |
-| parallel-context | 12.594 / 13.592 | 3.381 / 3.522 |
-| cursor-pagination | 10.791 / 13.036 | 1.243 / 2.720 |
-| retry-waves | 18.499 / 20.513 | 9.010 / 9.636 |
-| fan-in-dag-64 | 21.785 / 24.801 | 12.998 / 14.053 |
-| deep-roundtrip-64 | 15.870 / 16.301 | 7.264 / 7.659 |
-| arithmetic-100000 | 12.807 / 13.660 | 203.832 / 212.545 |
-| json-records-8k-x1 | 10.111 / 11.203 | 2.904 / 3.988 |
-| json-strings-48k-x4 | 10.698 / 10.901 | 8.573 / 11.366 |
+Times are **median / p95 in milliseconds** (lower is better). The ratio divides native Pi’s median by the extension’s median before rounding.
+
+| Workload | Native Pi `codemode` | `codemode_o` | Median ratio |
+|---|---:|---:|---:|
+| `even-squares-10` | 13.557 / 14.427 | 0.407 / 0.568 | **33.31×** |
+| `read-reduce` | 12.905 / 13.608 | 0.521 / 0.637 | **24.76×** |
+| `parallel-context` | 15.386 / 15.887 | 2.955 / 3.077 | **5.21×** |
+| `cursor-pagination` | 14.847 / 15.561 | 0.768 / 1.014 | **19.33×** |
+| `retry-waves` | 21.551 / 23.954 | 8.585 / 9.923 | **2.51×** |
+| `fan-in-dag-64` | 24.805 / 25.568 | 11.427 / 12.091 | **2.17×** |
+| `deep-roundtrip-64` | 20.754 / 22.653 | 4.760 / 5.959 | **4.36×** |
+| `arithmetic-100000` | 15.191 / 17.480 | 3.157 / 3.592 | **4.81×** |
+| `json-records-8k-x1` | 14.571 / 16.468 | 0.773 / 1.016 | **18.84×** |
+| `json-strings-48k-x4` | 14.251 / 16.495 | 0.893 / 1.331 | **15.96×** |
+
+**Where native Pi does more:** it validated **76/76** cases, compared with **71/76** for `codemode_o`. Two 128-call programs and a 32 KiB source exceeded our budgets. Classes and per-call deadlines are outside our supported subset. Neither unsupported cases nor expected errors count as timing wins. Across both tools: **3,675 executions, 75 expected errors, zero invalid results**.
+
+### A million iterations, from 2.13 seconds to 29.6 milliseconds
+
+That’s a **72.07×** change in `codemode_o`’s own warm median between October 23 and December 17, **not** a 72× lead over native Pi. In December, native Pi took **38.243 ms** for the same loop, compared with **29.572 ms** for `codemode_o`.
+
+The extension’s median fell in **all 66** cases matched across runs by name, source, fixtures and expected output. The difference depended on the work: a case with a 100 ms fixture delay went from **103.295 ms to 102.381 ms**. The runs used OpenCode CodeMode **2.1.0** and **2.6.1**, respectively. Pi, Node.js, the extension and host load also changed, so the comparison cannot isolate the effect of any one upgrade.
 
 ### What was measured
 
-- **2026-10-22**, Apple M5 Pro, macOS arm64, Node **26.12.1**; Pi SDK **1.0.0**
-  for both actual registered tools, not direct-runtime substitutes. Native Pi
-  here means its built-in QuickJS `codemode`, not the separate Luau project.
-- `pi-opencode-mode` **0.0.1** at revision
-  [`53b9dd9`](https://github.com/hyein-cbio/pi-opencode-mode/tree/53b9dd937ad53cd3558b086ab21e812780524d5a),
-  OpenCode CodeMode **2.1.0**, Effect **4.0.1**. This is a **historical snapshot,
-  not a fresh measurement of 0.2.0**; later code changes have not been remeasured
-  in this table.
-- **20 warm samples**, 4 warmups, and one first-invocation control per eligible
-  case/tool. p95 is nearest-rank. The clock spans root tool execution, including
-  guest runtime and bridge work, but excludes session setup, extension loading,
-  and model generation. Host tools are synthetic in-memory fixtures.
-- Full corpus: **76 cases, 3,675 executions, 0 invalid**, including **75
-  expected-error checks**. Five unsupported `codemode_o` cells remain visible:
-  two 128-call cases, classes, depth-40 JSON, and per-call deadlines. Unsupported
-  cells and expected errors are **not speed wins**.
+- **December setup:** Apple M5 Pro, macOS arm64, Node.js **26.15.0**, Pi SDK **1.10.0**, OpenCode CodeMode **2.6.1**, Effect **4.1.0**. The measured extension was [`f95eecc`](https://github.com/hyein-cbio/pi-opencode-mode/commit/f95eecc3b6347b2d6dc12523fd052b32e29e4e14), still labeled **0.2.4**, before the **0.2.5** version bump.
+- **Protocol:** one first invocation, four warmups and 20 warm samples per eligible case/tool. The clock includes guest execution and the Pi tool bridge, but excludes session setup and model generation. The host tools used synthetic fixtures.
+- **Scope:** one machine, no production workload weighting or confidence intervals. Lower tool latency does not imply stronger isolation or predict end-to-end savings.
 
-Short orchestration looked good in this run; tight CPU loops did not. This is
-one host and one run, without confidence intervals or production-workload
-weights—not a universal ranking, stronger-security claim, or automatic routing
-rule. Different runtime limits still apply.
-
-Source snapshot (commit-pinned):
-[all 76 cases](https://github.com/hyein-cbio/pi-codemode-bench/blob/0eb3afa24279a50b6aa8da7da44cd7ebcd6a28d6/benchmarks/results/pi-comparison.json.md)
-· [every timing sample and source hash](https://github.com/hyein-cbio/pi-codemode-bench/blob/0eb3afa24279a50b6aa8da7da44cd7ebcd6a28d6/benchmarks/results/pi-comparison.json)
-· [protocol and provenance](https://github.com/hyein-cbio/pi-codemode-bench/blob/0eb3afa24279a50b6aa8da7da44cd7ebcd6a28d6/benchmarks/README.md).
-The source hashes identify the measured implementation; the recorded benchmark
-HEAD alone does not, because that measurement used a dirty benchmark checkout.
+[December samples and hashes](https://github.com/hyein-cbio/pi-codemode-bench/blob/cddd47385f974d4f7440dc21fcd41bee43e0a99f/benchmarks/results/pi-comparison.2026-12-17.json) · [October samples and hashes](https://github.com/hyein-cbio/pi-codemode-bench/blob/cddd47385f974d4f7440dc21fcd41bee43e0a99f/benchmarks/results/pi-comparison.release.json) · [Benchmark protocol](https://github.com/hyein-cbio/pi-codemode-bench/blob/cddd47385f974d4f7440dc21fcd41bee43e0a99f/benchmarks/README.md)
 
 ## When to choose which tool
 
