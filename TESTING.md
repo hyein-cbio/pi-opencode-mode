@@ -595,6 +595,21 @@ history, and scripted assistant streams. Model-network discovery is disabled;
 only fake runtime credentials and safe in-memory host stubs are used. Native
 `codemode` is registered but never executed. No personal resources are loaded.
 
+## First-use order check
+
+Run `node benchmarks/first-use.mjs > /tmp/first-use.json` from the checkout with the locked dependencies installed. The JSON includes all timings and each workload’s median in **[first, second]** position order. This is a manual diagnostic, not a CI timing threshold.
+
+The script starts 60 fresh Node processes serially, alternating which program runs first (30 processes per order). Each child registers the extension once with a stub host, then times two direct `tool.execute` calls with no host tools. Each program runs only once per child. The script checks both results outside the timed intervals and fails on errors.
+
+Local results on Apple M5 Pro, macOS arm64, Node 26.15.1, extension 0.2.5, CodeMode 2.6.1 and Effect 4.1.0:
+
+| Program | Median when first (ms) | Median when second (ms) |
+|---|---:|---:|
+| Sum of even squares through 10 | 148.73 | 1.81 |
+| Sort 2,000 records | 177.71 | 28.01 |
+
+The first call took longer in all 60 processes, even when the simpler program went first. This supports a first-use cost shared across programs. The second call uses **different source**, not a warmed repeat of the same program. The clock includes preflight, deferred backend loading on first use and execution; it excludes process launch, extension import and registration. It does not isolate module loading from other initialization. No Pi session or native comparator runs here, and filesystem caches are not reset. Do not add these times to the December benchmark or infer how much time lazy loading saves at Pi startup.
+
 ## Local presentation/loading optimization verification — 2026-11-07
 
 Before rebasing onto PR #6, the performance changes were validated against

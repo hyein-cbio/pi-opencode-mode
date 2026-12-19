@@ -161,6 +161,21 @@ Times are **median / p95 in milliseconds** (lower is better). The ratio divides 
 
 **Where native Pi does more:** it validated **76/76** cases, compared with **71/76** for `codemode_o`. Two 128-call programs and a 32 KiB source exceeded our budgets. Classes and per-call deadlines are outside our supported subset. Neither unsupported cases nor expected errors count as timing wins. Across both tools: **3,675 executions, 75 expected errors, zero invalid results**.
 
+### What about the first call?
+
+The extension defers loading CodeMode and Effect until a program passes preflight. This keeps backend loading out of Pi startup, but the first accepted call pays that cost. In a [separate test with 60 fresh Node processes](TESTING.md#first-use-order-check), whichever of two programs ran first took longer in every process. That test timed the extension directly, not Pi startup or native Pi.
+
+The December comparison measured the **first call per case**, not the first call in a new process. It reused engine workers and source text, but created a fresh Pi session for each call. `codemode_o` was faster on **68 of 70** first calls. Here are the two exceptions:
+
+| Case | Native Pi first (ms) | `codemode_o` first (ms) | `codemode_o` led cumulatively from call |
+|---|---:|---:|---:|
+| `even-squares-10` | 41.633 | 158.362 | 10 |
+| `stable-sort-2000` | 15.573 | 22.910 | 2 |
+
+We summed each tool’s times in recorded order: first call, four warmups, then 20 warm samples. `codemode_o` had lower cumulative latency on all 70 cases from call 10 through call 25. This is not a general break-even point for a live session.
+
+Excluding the first call, `codemode_o` took less time for the four warmups combined in all 70 cases. In 69 cases, even its slowest warm sample beat the fastest native sample; the exception was `matrix-32`.
+
 ### A million iterations, from 2.13 seconds to 29.6 milliseconds
 
 That’s a **72.07×** change in `codemode_o`’s own warm median between October 23 and December 17, **not** a 72× lead over native Pi. In December, native Pi took **38.243 ms** for the same loop, compared with **29.572 ms** for `codemode_o`.
