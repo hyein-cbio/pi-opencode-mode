@@ -27,7 +27,7 @@ class ModalCITests(unittest.TestCase):
     def test_endpoints_match_the_lockfile_and_minimum_pi(self):
         manifest = ci.json.loads((ci.ROOT / "package.json").read_text())
         versions = manifest["dependencies"]["@opencode/codemode"].split(" || ")
-        self.assertEqual(versions, ["2.3.0", "2.6.1"])
+        self.assertEqual(versions, ["2.3.0", "2.6.4"])
         packages = ci.json.loads((ci.ROOT / "package-lock.json").read_text())["packages"]
         self.assertEqual(packages["node_modules/@opencode/codemode"]["version"], versions[-1])
         locked = ci.locked_pi_version()

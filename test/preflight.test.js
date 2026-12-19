@@ -35,7 +35,7 @@ test("string-length-1000 executes with local text, but an out-of-scope reference
 
 test("class methods stay outside the bridge allowlist even when the runtime supports them", async () => {
   const code = 'class Counter { value() { return 42; } } return new Counter().value();';
-  if (installedCodeModeVersion() === "2.6.1") {
+  if (installedCodeModeVersion() !== baseline) {
     const direct = await Effect.runPromise(CodeMode.make({ tools: {} }).execute(code));
     assert.equal(direct.value, 42);
   }
@@ -348,8 +348,8 @@ test("host calls receive an idempotency key without changing input or call accou
     tools: { host },
     limits: { timeoutMs: 5_000, maxToolCalls: 4, maxOutputBytes: 4_096 },
   });
-  // Test the API used by the bridge, not the full runtime shape: 2.6.1 also
-  // exposes experimental sessions that this extension does not use.
+  // Test the API used by the bridge, not the full runtime shape: the verified
+  // latest endpoint also exposes experimental sessions that this extension does not use.
   const bridge = readFileSync(new URL("../index.js", import.meta.url), "utf8");
   assert.match(bridge, /runtime\.execute\(/);
   assert.doesNotMatch(bridge, /\.(?:program|resume|suspend)\s*\(|runtime\.experimental/);

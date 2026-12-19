@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Update the verified `@opencode/codemode` endpoint and checkout lockfile from
+  **2.6.1** to **2.6.4**. Keep the **2.3.0** baseline, Effect **4.1.0**, Acorn
+  **8.15.0**, TypeBox **1.3.27**, and matching Pi/TUI **1.10.0**. The published
+  **2.6.4** artifact differs from **2.6.1** only in the package version; runtime
+  files, types, and dependencies are unchanged. **2.6.4** still drops custom
+  tool-input `toJSON()` methods and still requires Node.js **>= 24**.
+
 ## 0.2.5 — 2026-12-17
 
 - Move the checkout to OpenCode CodeMode **2.6.1** (Node.js **>= 24**) and
