@@ -256,6 +256,22 @@ test("isolated real Pi SDK session", { skip: !sdk && "set PI_OPENCODE_SDK to a l
       assert.deepEqual(methodOnly.details.calls.map(({ status }) => status), [legacy ? "ok" : "error"]);
       assert.deepEqual(methodOnly.details.calls.map(({ args }) => JSON.parse(args)), [legacy ? { value: 41 } : {}]);
     });
+    await t.test("JavaScript comparisons cannot dispatch a Pi tool or replay a completed call", async () => {
+      const before = state.echoRuns;
+      const compared = await run('const b = 2; return await (tools.safe_echo < b > ({value: 7}));');
+      assert.equal(compared.details.preflight.supported, true);
+      assert.equal(state.echoRuns, before);
+      assert.deepEqual(compared.details.calls, []);
+      assert.equal(compared.nestedCalls?.calls?.length ?? 0, 0);
+      assert.equal(hooks.some((event) => event.name === "safe_echo" && event.parent === compared.toolCallId), false);
+
+      const failed = await run('const a = 1, b = 2; await tools.safe_echo({value: a < b > (0) ? 7 : 8}); return null.x;');
+      assert.equal(failed.isError, true);
+      assert.equal(state.echoRuns, before + 1);
+      assert.deepEqual(failed.details.calls.map(({ args }) => JSON.parse(args)), [{ value: 7 }]);
+      assert.equal(failed.nestedCalls.complete, true);
+      assert.deepEqual(failed.nestedCalls.calls.map(({ name, status }) => [name, status]), [["safe_echo", "ok"]]);
+    });
     await t.test("String.raw and recovery suggestions survive real session storage", async () => {
       const raw = await run('return String.raw`python3 - <<PY\nprint("\\n")\nPY`;');
       assert.equal(raw.isError, false);

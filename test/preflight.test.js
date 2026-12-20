@@ -583,3 +583,88 @@ test("long syntax errors are clipped and invalid parser offsets are not retained
   assert.equal("location" in failure.diagnostic, false);
   assert.equal("detectedLocation" in failure.diagnostic, false);
 });
+
+for (const [expression, expected] of [
+  ["a < b > (min)", true],
+  ["(a < b) > (min)", true],
+  ["a < b > (min + 2)", false],
+  ["(a < b > (min)) === (b < a > (min))", false],
+  ["a < b > (min) ? 7 : 8", 7],
+  ["a < b > (min) && b > a", true],
+]) {
+  test(`JavaScript comparisons preserve grouping: ${expression}`, async () => {
+    const code = `const a = 1, b = 2, min = 0; return ${expression};`;
+    const result = await registeredTool().execute("js", { code }, undefined, undefined, { tools: [] });
+    assert.equal(result.details.preflight.supported, true);
+    assert.equal(result.details.ok, true, result.content[0].text);
+    assert.equal(result.content[0].text, JSON.stringify(expected));
+  });
+}
+
+test("JavaScript comparisons reach the host once, without replay after failure", async () => {
+  const inputs = [];
+  const ctx = {
+    tools: [{ name: "host", parameters: { type: "object" } }],
+    async executeTool(name, args) {
+      inputs.push([name, args.match]);
+      return { result: { content: [{ type: "text", text: "ok" }] } };
+    },
+  };
+  const tool = registeredTool();
+  const code = "const a = 1, b = 2, min = 0; await tools.host({match: a < b > (min)}); return null.x;";
+  const result = await tool.execute("once", { code }, undefined, undefined, ctx);
+  assert.equal(result.details.preflight.supported, true);
+  assert.equal(result.details.ok, false);
+  assert.deepEqual(inputs, [["host", true]]);
+});
+
+test("TypeScript annotations and readonly class fields stay outside Pi preflight", async () => {
+  for (const [source, kind] of [
+    ["const n: number = 1;", "SourceSyntaxError"],
+    ["class Config { readonly\nenabled = true }", "NativeCodemodeRequired"],
+  ]) {
+    const code = "await tools.host({}); " + source;
+    const result = await registeredTool().execute("blocked", { code }, undefined, undefined, forbiddenContext);
+    assert.equal(result.details.preflight.supported, false);
+    assert.equal(result.details.error.kind, kind);
+    assert.deepEqual(result.details.toolCalls, []);
+  }
+});
+
+test("JS compilation failure stops before host discovery or fallback execution", async () => {
+  const code = "await tools.host({});";
+  const attempts = [];
+  const tool = registeredTool({
+    loadRuntime: async () => ({
+      jsCompiler: {
+        compile(source, options) {
+          attempts.push([source, options]);
+          return { ok: false, error: { kind: "UnsupportedSyntax", message: "fixture rejection" } };
+        },
+      },
+      CodeMode: { make() { assert.fail("must not fall back to string execution"); } },
+    }),
+  });
+  const result = await tool.execute("compile", { code }, undefined, undefined, forbiddenContext);
+  assert.deepEqual(attempts, [[code, { typescript: false }]]);
+  assert.equal(result.details.preflight.supported, true);
+  assert.equal(result.details.error.kind, "UnsupportedSyntax");
+  assert.deepEqual(result.details.calls, []);
+  assert.deepEqual(result.details.toolCalls, []);
+});
+
+test("a comparison with a host function must not invoke it", async () => {
+  let calls = 0;
+  const ctx = {
+    tools: [{ name: "host", parameters: { type: "object" } }],
+    async executeTool() {
+      calls++;
+      return { result: { content: [{ type: "text", text: "ok" }] } };
+    },
+  };
+  const code = "const b = 2; return await (tools.host < b > ({}));";
+  const result = await registeredTool().execute("compare", { code }, undefined, undefined, ctx);
+  assert.equal(result.details.preflight.supported, true);
+  assert.equal(calls, 0);
+  assert.deepEqual(result.details.toolCalls, []);
+});

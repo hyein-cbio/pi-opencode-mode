@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { findPackageJSON } from "node:module";
+import { pathToFileURL } from "node:url";
+import { createRequire, findPackageJSON } from "node:module";
 import { Type } from "typebox";
 import { PREFLIGHT_LIMITS, checkOpenCodeCompatibility } from "./route.js";
 import { openCodeRenderers } from "./renderer.js";
 import { createCallLog } from "./call-log.js";
-import { CODEMODE_PACKAGE, CODEMODE_VERSIONS } from "./codemode-versions.js";
+import { baseline, CODEMODE_PACKAGE, CODEMODE_VERSIONS } from "./codemode-versions.js";
 
 const TOOL_NAME = "codemode_o";
 // Pi's built-in `codemode` stays registered. Guest programs cannot call either code tool.
@@ -96,7 +97,15 @@ async function loadBackend() {
   const [{ CodeMode, Tool, toolError }, { Effect }] = await Promise.all([
     import(entry), import("effect"),
   ]);
-  return { CodeMode, Tool, toolError, Effect };
+  // 2.3.0 already parses JavaScript. 2.6.6 treats strings as TypeScript,
+  // so compile with the same interpreter installation that will run the Script.
+  let jsCompiler;
+  if (manifest.version !== baseline) {
+    const path = createRequire(entry).resolve("psychoscript/effect");
+    const { Runtime } = await import(pathToFileURL(path).href);
+    jsCompiler = Runtime.make({ typescript: false });
+  }
+  return { CodeMode, Tool, toolError, Effect, jsCompiler };
 }
 
 function waitForBackend(getBackend, signal) {
@@ -315,8 +324,14 @@ export function createOpenCodeModeExtension({ parseSource, loadRuntime = loadBac
           const modules = await waitForBackend(getBackend, signal);
           signal?.throwIfAborted();
           const { CodeMode, Effect } = modules;
+          let program = code;
+          if (modules.jsCompiler) {
+            const compiled = modules.jsCompiler.compile(code, { typescript: false });
+            if (!compiled.ok) return finish(renderResult({ ...compiled, toolCalls: [] }));
+            program = compiled.value;
+          }
           const runtime = CodeMode.make({ tools: codeModeTools(ctx, signal, calls, modules), limits: LIMITS });
-          const result = await Effect.runPromise(runtime.execute(code), signal ? { signal } : undefined);
+          const result = await Effect.runPromise(runtime.execute(program), signal ? { signal } : undefined);
           return finish(renderResult(result));
         } catch (error) {
           return finish(renderResult({

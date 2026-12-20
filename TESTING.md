@@ -3,7 +3,7 @@
 ## Requirements and supported range
 
 - Node.js **>= 22.19.0** for CodeMode **2.3.0** and **>= 24** for
-  the locked **2.6.4** runtime (`psychoscript@0.20.0`).
+  the locked **2.6.6** runtime (`psychoscript@0.20.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
   (**1.10.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
@@ -17,7 +17,7 @@
 The default `npm ci` tree locks matching **Pi/TUI 1.10.0**. CI also tests the
 minimum Pi/TUI **0.99.0** without narrowing the public **>= 0.99.0, < 2.0.0**
 peer range.
-The checkout lockfile uses CodeMode **2.6.4**. The installer
+The checkout lockfile uses CodeMode **2.6.6**. The installer
 saves an exact selected version in a private npm project; the extension's npm
 range allows that selection, and its runtime allowlist gates guest execution.
 Effect **4.1.0** and Acorn **8.15.0** remain exact pins matching `@opencode/codemode`.
@@ -25,7 +25,16 @@ CodeMode 2.4 and later use a separate `psychoscript` dependency,
 which declares **Node.js >= 24**. CI runs with `engine-strict` enabled and
 does not run the npm-latest lane on Node 22.
 
-Local verification for the CodeMode **2.6.4** checkout lock, Linux x64, Node
+On macOS arm64, Node **26.15.1**, the SDK-enabled suite below passed **159/159**
+with Pi/TUI **1.10.0** on each of CodeMode **2.6.6** and **2.3.0**. The latter
+used a separate checkout copy with a no-save baseline install. The preflight
+suite checks JavaScript comparison grouping, no unintended host invocation,
+and no replay after a host call followed by an execution error. A rejected
+compile must not enter host discovery or retry the source. The SDK session
+checks the mock tool body, Pi hooks and nested call history, including the
+case where the host call succeeds but the guest subsequently fails.
+
+Earlier verification for the CodeMode **2.6.4** checkout lock, Linux x64, Node
 **22.19.0** and **24.24.0**: the default Node 24 tree installed CodeMode
 **2.6.4**, Effect **4.1.0**, and Pi/TUI **1.10.0**. `npm test` without an SDK
 reported 135 tests, 134 pass, 1 skip. With Pi **1.10.0**, 148 pass and 0 skip.
@@ -66,7 +75,7 @@ npm test
 ```
 
 After dependencies are installed, the tests do not install SDKs or use model
-APIs. With the checkout lockfile this tests `@opencode/codemode` **2.6.4** and
+APIs. With the checkout lockfile this tests `@opencode/codemode` **2.6.6** and
 Effect **4.1.0**. Without `PI_OPENCODE_SDK`, the `isolated real Pi SDK session`
 suite explicitly skips.
 The boundary tests include literal 30-second
@@ -102,7 +111,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 1. Copies only package files, the lockfile, and tests into a unique temp directory.
 2. Runs `npm ci --ignore-scripts` and verifies that the installed Pi/TUI
-   (**1.10.0**) and CodeMode (**2.6.4**) match the lockfile. On Node 22,
+   (**1.10.0**) and CodeMode (**2.6.6**) match the lockfile. On Node 22,
    first pin **2.3.0** in the temporary copy so engine checks remain enabled.
    Restore the copied release files after the audit.
 3. Runs `npm audit --audit-level=moderate` on that default tree, **including

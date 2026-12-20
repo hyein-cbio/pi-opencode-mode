@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Move the verified CodeMode endpoint from **2.6.4** to **2.6.6**. Keep
+  **2.3.0** as the baseline. Compile accepted JavaScript with CodeMode's own
+  interpreter in JavaScript mode on **2.6.6**, so chained comparisons cannot
+  turn into generic function calls, including unintended host tool calls.
+
 - Update the verified `@opencode/codemode` endpoint and checkout lockfile from
   **2.6.1** to **2.6.4**. Keep the **2.3.0** baseline, Effect **4.1.0**, Acorn
   **8.15.0**, TypeBox **1.3.27**, and matching Pi/TUI **1.10.0**. The published
