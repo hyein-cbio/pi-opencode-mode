@@ -7,15 +7,15 @@ See [CHANGELOG.md](CHANGELOG.md) for the changes and release history.
 
 ## Host dependency security
 
-The default source-checkout lockfile selects matching Pi/TUI **1.10.0**.
-That release depends on `cross-spawn@7.1.2` and `minimatch@11.0.9`, so the
-checkout no longer overrides either package. The lockfile keeps the previously
-resolved `standardwebhooks@1.3.0` under `@anthropic-ai/sdk`. A fresh Pi 1.8.0
-install instead resolves `standardwebhooks@1.4.1`, which depends on
-`@stablelib/ed25519@1.0.3`
-([GHSA-x3ff-w252-2g7j](https://github.com/advisories/GHSA-x3ff-w252-2g7j)).
-This package does not override that host dependency. Run `npm audit` after
-`npm ci` to check the complete checkout dependency tree, including peers.
+The checkout locks Pi/TUI **1.11.0**, including `minimatch@11.0.13`
+([GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)).
+Pi pins `semver@7.8.5`, affected by
+[GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)
+(fixed in 7.8.6). We do not override host dependencies. The full checkout
+audit reports this moderate advisory and its Pi parent as a warning only
+for Pi 1.11.0. Other moderate or higher findings still fail CI. Remove the
+exception when Pi updates semver. Run `npm audit` after `npm ci` to see
+the unfiltered results, including peers.
 
 Pi **1.7.0** and earlier 1.x releases still declare `cross-spawn@7.0.6` and
 `minimatch@11.0.3`. The cross-spawn advisory is

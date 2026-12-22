@@ -3,10 +3,10 @@
 ## Requirements and supported range
 
 - Node.js **>= 22.19.0** for CodeMode **2.3.0** and **>= 24** for
-  the locked **2.6.6** runtime (`psychoscript@0.20.0`).
+  the locked **2.6.7** runtime (`psychoscript@0.20.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
-  (**1.10.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
+  (**1.11.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
   dynamically within `>=0.99.0 <2.0.0` rather than hard-coding an upper Pi pin.
 - The [`package.json`](package.json) dependency records both verified versions. The
   installer and runtime read the allowlist from this declaration. CI resolves npm
@@ -14,10 +14,10 @@
 
 ## Default development baseline and host security
 
-The default `npm ci` tree locks matching **Pi/TUI 1.10.0**. CI also tests the
+The default `npm ci` tree locks matching **Pi/TUI 1.11.0**. CI also tests the
 minimum Pi/TUI **0.99.0** without narrowing the public **>= 0.99.0, < 2.0.0**
 peer range.
-The checkout lockfile uses CodeMode **2.6.6**. The installer
+The checkout lockfile uses CodeMode **2.6.7**. The installer
 saves an exact selected version in a private npm project; the extension's npm
 range allows that selection, and its runtime allowlist gates guest execution.
 Effect **4.1.0** and Acorn **8.15.0** remain exact pins matching `@opencode/codemode`.
@@ -55,8 +55,9 @@ PI_OPENCODE_SDK="$PWD/node_modules/@earendil-works/pi-coding-agent" npm test
 ```
 
 The matrix harness runs this audit gate immediately after its clean default
-install and before replacing Pi/TUI with an older pair. Moderate/high findings
-fail that default-baseline check. It does not audit or automatically fix the
+install and before replacing Pi/TUI with an older pair. Moderate or higher findings block CI
+except the known Pi 1.11.0 semver advisory documented in SECURITY.md.
+Plain `npm audit` still exits nonzero for this advisory. It does not audit or automatically fix the
 intentionally old compatibility tree after that replacement. See
 [SECURITY.md](SECURITY.md) for the distinction between the checkout tree and
 the host's dependencies.
@@ -75,7 +76,7 @@ npm test
 ```
 
 After dependencies are installed, the tests do not install SDKs or use model
-APIs. With the checkout lockfile this tests `@opencode/codemode` **2.6.6** and
+APIs. With the checkout lockfile this tests `@opencode/codemode` **2.6.7** and
 Effect **4.1.0**. Without `PI_OPENCODE_SDK`, the `isolated real Pi SDK session`
 suite explicitly skips.
 The boundary tests include literal 30-second
@@ -111,7 +112,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 1. Copies only package files, the lockfile, and tests into a unique temp directory.
 2. Runs `npm ci --ignore-scripts` and verifies that the installed Pi/TUI
-   (**1.10.0**) and CodeMode (**2.6.6**) match the lockfile. On Node 22,
+   (**1.11.0**) and CodeMode (**2.6.7**) match the lockfile. On Node 22,
    first pin **2.3.0** in the temporary copy so engine checks remain enabled.
    Restore the copied release files after the audit.
 3. Runs `npm audit --audit-level=moderate` on that default tree, **including
@@ -125,7 +126,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 It does not alter the source checkout's dependencies or personal Pi settings.
 By default, the command reads the locked Pi/TUI version from `package-lock.json`
-(**1.10.0**) and tests **0.99.0** and that pair with baseline CodeMode **2.3.0**.
+(**1.11.0**) and tests **0.99.0** and that pair with baseline CodeMode **2.3.0**.
 `PI_OPENCODE_TEST_VERSION` accepts any exact stable Pi/TUI version in
 `>=0.99.0 <2.0.0`. To test a specific Pi version or check npm latest (on Node 24):
 
@@ -168,7 +169,7 @@ checked once per full run, not in every cell.
 
 | Trigger | CodeMode | Node | Pi/TUI | Full-suite cells |
 | --- | --- | --- | --- | ---: |
-| Push to `main` | Baseline **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.10.0) | 4 |
+| Push to `main` | Baseline **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.11.0) | 4 |
 | Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, exact npm `latest` (`>=0.99.0 <2.0.0`) | 2 |
 
 A push runs up to six cells in one wave. If npm latest matches both the

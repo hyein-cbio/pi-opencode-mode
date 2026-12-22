@@ -97,7 +97,7 @@ async function loadBackend() {
   const [{ CodeMode, Tool, toolError }, { Effect }] = await Promise.all([
     import(entry), import("effect"),
   ]);
-  // 2.3.0 already parses JavaScript. 2.6.6 treats strings as TypeScript,
+  // 2.3.0 already parses JavaScript. 2.6.7 treats strings as TypeScript,
   // so compile with the same interpreter installation that will run the Script.
   let jsCompiler;
   if (manifest.version !== baseline) {

@@ -4,6 +4,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { checkCheckoutAudit } from "./checkout-audit.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { baseline, verifiedLatest } from "../codemode-versions.js";
 
@@ -41,10 +42,11 @@ function run(args, cwd, env = {}) {
       cwd, env: childEnv, stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
-    child.stdout.on("data", (chunk) => { output += chunk; });
+    let stdout = "";
+    child.stdout.on("data", (chunk) => { output += chunk; stdout += chunk; });
     child.stderr.on("data", (chunk) => { output += chunk; });
     child.on("error", reject);
-    child.on("close", (code) => resolve({ code, output }));
+    child.on("close", (code) => resolve({ code, output, stdout }));
   });
 }
 
@@ -84,9 +86,10 @@ for (const version of versions) {
         assert.equal(installed.version, defaultLock.packages[key].version, "audit the default lockfile host before any override");
       }
       // Security gate for the lockfile tree, including peers, before any override.
-      const audit = await run(["audit", "--audit-level=moderate"], dir);
-      assert.equal(audit.code, 0, audit.output);
-      t.diagnostic(`Default Pi/TUI ${defaultPi}: moderate/high audit passed before compatibility override`);
+      const audit = await run(["audit", "--audit-level=moderate", "--json"], dir);
+      assert.ok([0, 1].includes(audit.code), audit.output);
+      const lock = JSON.parse(await readFile(join(dir, "package-lock.json"), "utf8"));
+      checkCheckoutAudit(JSON.parse(audit.stdout), lock, t);
       if (legacyNode) {
         await writeFile(join(dir, "package.json"), manifestBefore);
         await writeFile(join(dir, "package-lock.json"), lockBefore);

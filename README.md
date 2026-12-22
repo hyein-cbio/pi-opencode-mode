@@ -78,7 +78,7 @@ Plain `pi install npm:pi-opencode-mode` (optionally append `@<version>`) or a
 [Git tag](https://github.com/hyein-cbio/pi-opencode-mode/releases) install uses
 Pi’s normal dependency resolution and **does not** apply this policy. The
 source checkout’s `npm ci` also does not apply it: that always installs the
-locked CodeMode **2.6.6** runtime (Node.js 24 or later).
+locked CodeMode **2.6.7** runtime (Node.js 24 or later).
 
 Restart Pi after installation. To explicitly enable both code tools:
 
@@ -92,7 +92,7 @@ into your project.
 
 ## Quick start
 
-Requires **Node.js >= 24** for the locked CodeMode **2.6.6** checkout,
+Requires **Node.js >= 24** for the locked CodeMode **2.6.7** checkout,
 plus npm, Git, and **Pi >= 0.99.0, < 2.0.0** with a configured model/provider.
 CodeMode **2.3.0** supports Node.js **>= 22.19.0**. Check `node --version` and
 `pi --version`; if you are new to Pi, see its
@@ -102,7 +102,7 @@ does not need an OpenCode account or server; asking Pi to call it still uses
 your configured model.
 
 **Host security:** use an up-to-date, matching Pi/TUI pair within the supported
-range; the default development/test lockfile uses **1.10.0**. The older versions
+range; the default development/test lockfile uses **1.11.0**. The older versions
 in the compatibility matrix are not security recommendations. Peer dependencies
 are not bundled in this extension, but an existing vulnerable Pi installation
 can still affect you. Update Pi independently of this extension.
@@ -294,7 +294,7 @@ The historical `selectCodemodeRoute` helper and `ROUTE_LIMITS` alias remain for 
 - OpenCode candidates are at most **8,192 UTF-8 source bytes**, **100 lines**, **2,000 AST nodes**, and **64 AST levels**. Acorn parses source without executing it; a conservative compatibility allowlist rejects unknown syntax.
 - Pi globals (`text`, `image`, `exit`, `store`, `load`, `api`, `ALL_TOOLS`, `searchTools`, `describeTool`, `describeNamespace`, `models`), options comments (`@options:`), classes, BigInt literals, generators, accessors, and uncertain constructors are rejected by the OpenCode preflight. `switch`/`case` and `new Date`, `new RegExp`, `new Map`, `new Set`, `new URL`, `new EvalError`, and `new URIError` are admitted because CodeMode 2.3.0 still runs them. Direct `String.raw` tagged templates are also admitted, with substitutions subject to the same preflight checks as other expressions; arbitrary tags stay rejected. Regular-expression literals (such as `/pattern/g`) are supported; malformed patterns or flags fail as source syntax errors. Other constructors, including `new Promise` and `new URLSearchParams`, stay rejected. `for...in` also stays rejected before execution: CodeMode 2.3.0 still visits inherited enumerable string keys and still visits keys deleted during iteration. `require` stays rejected before execution, including after a would-be host call: CodeMode 2.3.0 still binds it and can load built-in globals such as `url`, `util`, and `crypto`. Dynamic `import()` stays outside the syntax allowlist even though that runtime can run it. CodeMode 2.3.0 removed the legacy interpreter, so `CodeMode.make` is the bytecode runtime and also exposes `program` and `resume`. This extension still calls only `runtime.execute`. It does not suspend or resume runs, and it does not use `Tool.idempotent` or `Tool.durable`. Each host call still receives a `<runId>:<callId>` idempotency key; this bridge still forwards only the decoded input to Pi. Comments, strings, and ordinary property names do not count as global references; shadowed Pi names generally stay native.
 - A standalone `let text = "";` or `const text = "abc";` with a string literal is local data. References after the declaration in the same block or nested blocks are allowed. Calls to `text(...)`, references outside the block, closure captures, and ambiguous bindings still fail preflight.
-- CodeMode 2.6.6 can run a class-method probe directly, but `codemode_o` intentionally excludes classes and custom constructors from its cross-version syntax allowlist. Use native `codemode` for these programs.
+- CodeMode 2.6.7 can run a class-method probe directly, but `codemode_o` intentionally excludes classes and custom constructors from its cross-version syntax allowlist. Use native `codemode` for these programs.
 - This is a compatibility guard, **not** a tool selector, full JavaScript semantic validator, cost estimator, or security boundary. Tool availability, values, built-in methods, runtime failures, and actual running time cannot be proven statically. Rejection does not guarantee that native Pi supports the program either.
 - Native Pi `codemode` is **model-only**, so this extension cannot invoke it through `ctx.executeTool`. When preflight rejects a compatibility limitation, `codemode_o` returns `NativeCodemodeRequired` **before constructing the runtime or calling any host tool**. The caller must invoke the active built-in `codemode` itself, using its raw-source input contract. If it is disabled, report that native `codemode` is needed; this extension does not enable it. No tool name rewriting or permission bypass is used.
 - Invalid source in Acorn's script context returns `SourceSyntaxError` (`invalid-script-syntax`), not a native recommendation. Unexpected parser exceptions return `PreflightParserError` (`internal-parser-error`). Both stop before runtime construction, preserve a bounded original parser message without a stack or source excerpt, and never rewrite or replay source. Syntax errors should be fixed before running; internal parser failures should be reported.
@@ -302,14 +302,14 @@ The historical `selectCodemodeRoute` helper and `ROUTE_LIMITS` alias remain for 
 - Raw LF/CR inside ordinary quoted JS strings is invalid: use a JS `\n` escape, or `\\n` when embedding that source in a JSON `code` string. Heredoc text, Korean, and `/` inside a correctly escaped string are data, not unsupported JS syntax. Preflight does not automatically repair escaping.
 - Results include the compatibility outcome in `details.preflight`. `details.route` is retained as legacy metadata, not an executed dispatch, a guarantee that native is available, or a recommendation for invalid source. Once OpenCode execution starts, any failure stays an OpenCode failure: **no automatic fallback, retry, or replay**, since host tools may already have produced effects.
 
-The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions. Pi **0.99.0** introduced the callable-tool context required by this extension. CI tests that minimum and the locked **1.10.0** pair on Node **22.19.0** and **24.x** with CodeMode **2.3.0**, then tests npm `latest` CodeMode on Node **24.x** with **0.99.0** and the current npm `latest` Pi/TUI pair within `>=0.99.0 <2.0.0`. Intermediate Pi versions remain within the peer range but are not tested individually. See [Modal-backed CI](TESTING.md#modal-backed-ci).
+The supported Pi range is **>= 0.99.0, < 2.0.0**, with matching Pi/TUI versions. Pi **0.99.0** introduced the callable-tool context required by this extension. CI tests that minimum and the locked **1.11.0** pair on Node **22.19.0** and **24.x** with CodeMode **2.3.0**, then tests npm `latest` CodeMode on Node **24.x** with **0.99.0** and the current npm `latest` Pi/TUI pair within `>=0.99.0 <2.0.0`. Intermediate Pi versions remain within the peer range but are not tested individually. See [Modal-backed CI](TESTING.md#modal-backed-ci).
 
 ## CodeMode runtime version and tool input serialization
 
 The extension supports two exact `@opencode/codemode` versions: the **2.3.0**
-baseline and **2.6.6**, the latest verified release in the
+baseline and **2.6.7**, the latest verified release in the
 [`package.json` dependency](package.json). CodeMode package versions
-are independent of the OpenCode CLI. The **2.6.6** endpoint uses
+are independent of the OpenCode CLI. The **2.6.7** endpoint uses
 `psychoscript@0.20.0`, which requires **Node.js >= 24**.
 
 The npm dependency, installer, and runtime all use the same two exact
@@ -328,7 +328,7 @@ rather than string `search("query")`, and do not rely on guest `Buffer` across
 versions. See [the comparison](TESTING.md#codemode-tool-input-serialization).
 
 A host result nested more than **32** levels fails on **2.3.0** (`maximum depth of 32`).
-**2.6.6** accepts that nesting through **256** levels and rejects **257**. The
+**2.6.7** accepts that nesting through **256** levels and rejects **257**. The
 extension does not choose this cap, suspend a run, or pass CodeMode's tool-context
 fields (`again`, `suspending`, `idempotent`) through to Pi. The Pi call still
 receives only the decoded arguments.
@@ -425,7 +425,7 @@ PI_OPENCODE_SDK=/path/to/node_modules/@earendil-works/pi-coding-agent npm test
 
 Real-session tests use disposable directories, in-memory history/settings, scripted assistant streams, disabled model-network discovery, and safe in-memory stubs only. No personal resources, real model calls, or real mutation tools are used.
 
-The default development/test lockfile selects **Pi/TUI 1.10.0**, while the public
+The default development/test lockfile selects **Pi/TUI 1.11.0**, while the public
 peer compatibility range stays **>= 0.99.0, < 2.0.0**. After `npm ci`, use
 `npm audit` to check the entire default tree, including host peers; omitting
 peers alone does not establish that an installed Pi host is safe.
@@ -433,9 +433,9 @@ peers alone does not establish that an installed Pi host is safe.
 `npm run test:pi-versions` is a separate, **network/install-enabled** compatibility
 matrix. Each disposable copy first installs and audits the checkout lockfile
 (on Node 22, a temporary copy pinned to CodeMode **2.3.0**)
-(failing on moderate/high findings), then uses the exact Pi/TUI pair for that
+(blocking moderate or higher findings except the [known Pi advisory](SECURITY.md#host-dependency-security)), then uses the exact Pi/TUI pair for that
 cell without saving overrides. By default it derives the upper Pi/TUI endpoint
-from `package-lock.json` (**1.10.0**) and tests **0.99.0** and that locked pair
+from `package-lock.json` (**1.11.0**) and tests **0.99.0** and that locked pair
 with CodeMode **2.3.0**. Set `PI_OPENCODE_TEST_VERSION` to any exact stable
 Pi/TUI version in `>=0.99.0 <2.0.0`, and on Node 24 set
 `PI_OPENCODE_CODEMODE_VERSION` to the exact npm `latest` version to verify that

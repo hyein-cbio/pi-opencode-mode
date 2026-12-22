@@ -48,7 +48,7 @@ test("package is one OpenCode-backed pi extension", () => {
   assert.ok(changelog.includes(`## ${pkg.version} —`), "document the package version");
   assert.deepEqual(pkg.pi.extensions, ["./index.js"]);
   assert.deepEqual(Object.keys(pkg.dependencies).sort(), ["@opencode/codemode", "acorn", "effect"]);
-  assert.deepEqual(CODEMODE_VERSIONS, ["2.3.0", "2.6.6"]);
+  assert.deepEqual(CODEMODE_VERSIONS, ["2.3.0", "2.6.7"]);
   assert.equal(baseline, "2.3.0");
   assert.match(verifiedLatest, /^\d+\.\d+\.\d+$/u);
   assert.notEqual(verifiedLatest, baseline);

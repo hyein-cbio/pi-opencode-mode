@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Update the verified CodeMode endpoint to **2.6.7** and lock Pi/TUI **1.11.0**
+  with **minimatch 11.0.13**. Report Pi's pinned **semver 7.8.5** advisory as
+  a warning without overriding host dependencies. Keep the **2.3.0** baseline.
+
 - Move the verified CodeMode endpoint from **2.6.4** to **2.6.6**. Keep
   **2.3.0** as the baseline. Compile accepted JavaScript with CodeMode's own
   interpreter in JavaScript mode on **2.6.6**, so chained comparisons cannot

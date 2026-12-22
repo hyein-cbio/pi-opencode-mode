@@ -5,6 +5,7 @@ import { findPackageJSON } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { checkCheckoutAudit } from "./checkout-audit.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CODEMODE_PACKAGE as codemode, baseline, verifiedLatest } from "../codemode-versions.js";
 
@@ -111,17 +112,18 @@ test("isolated installation and Pi host dependency security", { timeout: 300_000
   await Promise.all([...manifest.files, "package.json", "package-lock.json"].map((file) =>
     cp(join(root, file), join(checkout, file))));
 
-  await t.test(`source checkout resolves Pi ${hostVersion} patched dependencies and passes the full audit`, async () => {
+  await t.test(`source checkout resolves Pi ${hostVersion} dependencies and checks the full audit`, async () => {
     npm(["ci", ...installFlags], checkout);
     assert.equal(await versionFrom(checkout, piName), hostVersion);
     assert.equal(await versionFrom(checkout, tuiName), hostVersion);
-    assert.equal((await json(join(checkout, "package.json"))).overrides, undefined);
+    assert.equal(manifest.overrides, undefined);
     const sdk = join(checkout, "node_modules", piName);
     const sdkManifest = await json(join(sdk, "package.json"));
-    assert.equal(sdkManifest.dependencies.minimatch, "11.0.9");
+    assert.equal(sdkManifest.dependencies.minimatch, "11.0.13");
+    assert.equal(await versionFrom(sdk, "semver"), sdkManifest.dependencies.semver);
     assert.equal(sdkManifest.dependencies["cross-spawn"], "7.1.2");
-    await checkHost(sdk, "11.0.9", "7.1.2");
-    audit(checkout, [0]);
+    await checkHost(sdk, "11.0.13", "7.1.2");
+    checkCheckoutAudit(audit(checkout, [0, 1]), lock, t);
     await checkExtension(sdk, checkout, work, verifiedLatest);
   });
 
@@ -136,6 +138,7 @@ test("isolated installation and Pi host dependency security", { timeout: 300_000
   const piCli = join(host, hostManifest.bin.pi);
   const checkExternalHost = () => checkHost(host, hostManifest.dependencies.minimatch, hostManifest.dependencies["cross-spawn"]);
   await checkExternalHost();
+  assert.equal(await versionFrom(host, "semver"), hostManifest.dependencies.semver);
   const hostAudit = audit(hostProject, [0, 1]);
   t.diagnostic(`Separate Pi ${hostVersion}: minimatch ${hostManifest.dependencies.minimatch}, cross-spawn ${hostManifest.dependencies["cross-spawn"]}; host audit ${JSON.stringify(hostAudit.metadata.vulnerabilities)}`);
 
