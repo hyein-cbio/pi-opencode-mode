@@ -38,6 +38,80 @@ test("Promise.all destructuring can return local Pi names without hiding global 
   assert.deepEqual(blocked.details.preflight.reasons, ["native-name:models"]);
 });
 
+// Only run the literal fixtures below in Node. Each side gets fresh data and a
+// separate trace. Exact trace equality also detects repeated or skipped calls.
+function destructuringHost(input) {
+  const calls = [];
+  const tools = {};
+  for (const [name, value] of Object.entries({ read: input, key: "picked", fallback: 7 })) {
+    tools[name] = async () => {
+      calls.push(name);
+      await Promise.resolve();
+      return structuredClone(value);
+    };
+  }
+  return {
+    calls, tools,
+    context: {
+      tools: Object.keys(tools).map(name => ({ name, parameters: { type: "object" } })),
+      async executeTool(name) {
+        return { result: { content: [], structuredContent: await tools[name]() } };
+      },
+    },
+  };
+}
+
+const computedPattern = `
+  const {[await tools.key({})]: api = await tools.fallback({}), ...store} = await tools.read({});
+  return {api, store};
+`;
+const AsyncFunction = (async () => {}).constructor;
+for (const [label, code, input, expected, order] of [
+  ["missing key", computedPattern, { other: 9 }, { api: 7, store: { other: 9 } }, ["read", "key", "fallback"]],
+  ["null suppresses fallback", computedPattern, { picked: null, other: 9 },
+    { api: null, store: { other: 9 } }, ["read", "key"]],
+  ["block shadowing and array rest", `
+    const api = "outer";
+    let inner = null;
+    {
+      let [, api = await tools.fallback({}), ...store] = await tools.read({});
+      api += 1;
+      inner = {api, store};
+    }
+    return {api, inner};
+  `, [99, 0, 2, 3], { api: "outer", inner: { api: 1, store: [2, 3] } }, ["read"]],
+]) {
+  test(`destructuring matches Node: ${label}`, async () => {
+    const oracle = destructuringHost(input);
+    const value = await new AsyncFunction("tools", code)(oracle.tools);
+    assert.deepEqual(value, expected);
+    assert.deepEqual(oracle.calls, order);
+
+    const host = destructuringHost(input);
+    const result = await registeredTool().execute("pattern", { code }, undefined, undefined, host.context);
+    assert.equal(result.details.preflight.supported, true, result.content[0].text);
+    assert.equal(result.details.ok, true, result.content[0].text);
+    assert.deepEqual(host.calls, oracle.calls);
+    assert.deepEqual(JSON.parse(result.content[0].text), value);
+  });
+}
+
+for (const [label, pattern] of [
+  ["computed key in TDZ", "{[api]: api}"],
+  ["default in TDZ", "{picked: api = api}"],
+]) {
+  test(`destructuring rejects ${label} before any effects`, async () => {
+    const code = `const api = "outer"; { const ${pattern} = await tools.read({}); return api; }`;
+    const oracle = destructuringHost({});
+    await assert.rejects(new AsyncFunction("tools", code)(oracle.tools), ReferenceError);
+    assert.deepEqual(oracle.calls, ["read"]);
+
+    const result = await registeredTool().execute("tdz", { code }, undefined, undefined, forbiddenContext);
+    assert.equal(result.details.error.kind, "NativeCodemodeRequired");
+    assert.deepEqual(result.details.preflight.reasons, ["native-name:api"]);
+  });
+}
+
 test("string-length-1000 executes with local text, but an out-of-scope reference blocks all effects", async () => {
   const code = 'let text = ""; for (let i=0;i<1000;i++) text += "a"; return text.length';
   const tool = registeredTool();
