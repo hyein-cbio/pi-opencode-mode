@@ -123,7 +123,7 @@ test("isolated installation and Pi host dependency security", { timeout: 300_000
     assert.equal(await versionFrom(sdk, "semver"), sdkManifest.dependencies.semver);
     assert.equal(sdkManifest.dependencies["cross-spawn"], "7.1.2");
     await checkHost(sdk, "11.0.13", "7.1.2");
-    checkCheckoutAudit(audit(checkout, [0, 1]), lock, t);
+    checkCheckoutAudit(audit(checkout, [0]));
     await checkExtension(sdk, checkout, work, verifiedLatest);
   });
 

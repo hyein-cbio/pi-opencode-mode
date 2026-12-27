@@ -87,9 +87,8 @@ for (const version of versions) {
       }
       // Security gate for the lockfile tree, including peers, before any override.
       const audit = await run(["audit", "--audit-level=moderate", "--json"], dir);
-      assert.ok([0, 1].includes(audit.code), audit.output);
-      const lock = JSON.parse(await readFile(join(dir, "package-lock.json"), "utf8"));
-      checkCheckoutAudit(JSON.parse(audit.stdout), lock, t);
+      assert.equal(audit.code, 0, audit.output);
+      checkCheckoutAudit(JSON.parse(audit.stdout));
       if (legacyNode) {
         await writeFile(join(dir, "package.json"), manifestBefore);
         await writeFile(join(dir, "package-lock.json"), lockBefore);

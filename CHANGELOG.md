@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Lock development and test peers to Pi/TUI **1.12.0** with **semver 7.8.6**
+  and remove the checkout audit exception for GHSA-rfgr-cjwv-66j6. The public
+  Pi peer range is unchanged.
+
 ## 0.2.6 — 2026-12-27
 
 - Recognize initialized block-local Pi names in preflight, including array and

@@ -6,7 +6,7 @@
   the locked **2.6.7** runtime (`psychoscript@0.20.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
-  (**1.11.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
+  (**1.12.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
   dynamically within `>=0.99.0 <2.0.0` rather than hard-coding an upper Pi pin.
 - The [`package.json`](package.json) dependency records both verified versions. The
   installer and runtime read the allowlist from this declaration. CI resolves npm
@@ -14,7 +14,7 @@
 
 ## Default development baseline and host security
 
-The default `npm ci` tree locks matching **Pi/TUI 1.11.0**. CI also tests the
+The default `npm ci` tree locks matching **Pi/TUI 1.12.0**. CI also tests the
 minimum Pi/TUI **0.99.0** without narrowing the public **>= 0.99.0, < 2.0.0**
 peer range.
 The checkout lockfile uses CodeMode **2.6.7**. The installer
@@ -40,11 +40,8 @@ Earlier verification for the CodeMode **2.6.4** checkout lock, Linux x64, Node
 reported 135 tests, 134 pass, 1 skip. With Pi **1.10.0**, 148 pass and 0 skip.
 The same 148/0/0 result held for CodeMode **2.3.0** on Node 22.19.0 and 24.24.0
 with Pi/TUI **0.99.0** and **1.10.0**, and for CodeMode **2.6.4** on Node 24.24.0
-with those Pi pairs. `npm run test:pi-versions` currently stops at the default
-full-tree audit because locked Pi **1.10.0** still resolves `semver@7.8.5`
-(GHSA-rfgr-cjwv-66j6, moderate) and `minimatch@11.0.9` (low). That finding is
-already present on `main` and is not introduced by the CodeMode bump. Hosted
-Modal CI remains pending.
+with those Pi pairs. At the time, the Pi **1.10.0** audit blocked the matrix on `semver@7.8.5`
+(GHSA-rfgr-cjwv-66j6, moderate).
 
 For the default environment, check the **full** dependency tree, including peers:
 
@@ -55,9 +52,8 @@ PI_OPENCODE_SDK="$PWD/node_modules/@earendil-works/pi-coding-agent" npm test
 ```
 
 The matrix harness runs this audit gate immediately after its clean default
-install and before replacing Pi/TUI with an older pair. Moderate or higher findings block CI
-except the known Pi 1.11.0 semver advisory documented in SECURITY.md.
-Plain `npm audit` still exits nonzero for this advisory. It does not audit or automatically fix the
+install and before replacing Pi/TUI with an older pair. Moderate or higher
+findings block CI. The harness does not audit or automatically fix the
 intentionally old compatibility tree after that replacement. See
 [SECURITY.md](SECURITY.md) for the distinction between the checkout tree and
 the host's dependencies.
@@ -112,7 +108,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 1. Copies only package files, the lockfile, and tests into a unique temp directory.
 2. Runs `npm ci --ignore-scripts` and verifies that the installed Pi/TUI
-   (**1.11.0**) and CodeMode (**2.6.7**) match the lockfile. On Node 22,
+   (**1.12.0**) and CodeMode (**2.6.7**) match the lockfile. On Node 22,
    first pin **2.3.0** in the temporary copy so engine checks remain enabled.
    Restore the copied release files after the audit.
 3. Runs `npm audit --audit-level=moderate` on that default tree, **including
@@ -126,7 +122,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 It does not alter the source checkout's dependencies or personal Pi settings.
 By default, the command reads the locked Pi/TUI version from `package-lock.json`
-(**1.11.0**) and tests **0.99.0** and that pair with baseline CodeMode **2.3.0**.
+(**1.12.0**) and tests **0.99.0** and that pair with baseline CodeMode **2.3.0**.
 `PI_OPENCODE_TEST_VERSION` accepts any exact stable Pi/TUI version in
 `>=0.99.0 <2.0.0`. To test a specific Pi version or check npm latest (on Node 24):
 
@@ -169,7 +165,7 @@ checked once per full run, not in every cell.
 
 | Trigger | CodeMode | Node | Pi/TUI | Full-suite cells |
 | --- | --- | --- | --- | ---: |
-| Push to `main` | Baseline **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.11.0) | 4 |
+| Push to `main` | Baseline **2.3.0** | 22.19.0, 24.x | 0.99.0, locked (currently 1.12.0) | 4 |
 | Push to `main` and weekly schedule | Exact npm `latest` | 24.x | 0.99.0, exact npm `latest` (`>=0.99.0 <2.0.0`) | 2 |
 
 A push runs up to six cells in one wave. If npm latest matches both the
