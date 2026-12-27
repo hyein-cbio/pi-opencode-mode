@@ -60,12 +60,17 @@ test("Pi-specific references and options select native before any work", () => {
   ]) assert.equal(select(code).route, "codemode", code);
 });
 
-test("only proven lexical text data bindings are exempt from native-name checks", () => {
+test("initialized lexical bindings shadow Pi names within their block", () => {
   for (const code of [
     'const text = "ok"; return {text};',
     'let text = ""; { text += "a"; } return text.length;',
     'function f() { const text = "abc"; return text.length; } return f();',
     'let text = "a"; { let text = "b"; text += "c"; } return text;',
+    'let text = ""; { const {text} = obj; }',
+    'const text = await tools.read({}), models = text.length; return {models};',
+    'const {nested: [, {value: api = 1}], ...store} = obj; return [api, store];',
+    'const [image, ...models] = xs; return {image, models};',
+    'const models = []; const {[models.length]: text} = obj; return text;',
   ]) assert.equal(select(code).route, "codemode_o", code);
   for (const code of [
     'return text; let text = "";',
@@ -75,13 +80,35 @@ test("only proven lexical text data bindings are exempt from native-name checks"
     'function f() { let text = ""; } return text;',
     'let text = ""; return () => text;',
     'let text = ""; return text("x");',
-    'let text = text;', 'let text;', 'var text = "";', 'const text = () => 1;',
+    'let text = text;', 'let text;', 'var text = "";', 'const text = () => 1; text();',
     'let text = ""; try {} catch (text) {}',
-    'let text = ""; { const {text} = obj; }',
+    'let text = ""; { const {text = text} = obj; }',
     'let text = ""; for (let text of xs) {}',
     'const f = (text) => text;', 'for (let text = ""; false;) {} return text;',
     'const \\u0074ext = ""; return text;',
   ]) assert.deepEqual(checkOpenCodeCompatibility(code).reasons, ["native-name:text"], code);
+});
+
+test("only Pi names can be shadowed; patterns never hide free references", () => {
+  for (const name of ["text", "image", "exit", "store", "load", "api", "ALL_TOOLS", "searchTools",
+    "describeTool", "describeNamespace", "models"]) {
+    assert.equal(select(`const [${name}] = xs; return {${name}};`).route, "codemode_o");
+    assert.equal(select(`return {${name}};`).route, "codemode");
+  }
+  for (const name of ["globalThis", "eval", "Function", "require", "BigInt", "Proxy", "Reflect"]) {
+    assert.equal(select(`const {${name}} = obj; return ${name};`).route, "codemode");
+  }
+  for (const code of [
+    'const {models: alias} = obj; return models;',
+    'const {[models]: api} = obj;', 'const {api = models} = obj;',
+    'const [models] = models;', 'const [models = models] = xs;',
+    'const models = []; { return models; const [models] = xs; }',
+    'const models = []; { const [models] = models; }',
+    '{ const [models] = xs; } return {models};',
+    'const models = []; return () => models;',
+    'const models = []; try {} catch ({models}) {}',
+    '({models} = obj);', 'const models = []; models?.();',
+  ]) assert.deepEqual(checkOpenCodeCompatibility(code).reasons, ["native-name:models"], code);
 });
 
 test("Pi's api discovery global is rejected like other native names", () => {

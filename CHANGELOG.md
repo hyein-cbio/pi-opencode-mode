@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.6 — 2026-12-27
+
+- Recognize initialized block-local Pi names in preflight, including array and
+  object destructuring such as `const [settings, models] = await Promise.all(tasks)`.
+  Keep rejecting free globals, premature reads, and restricted runtime names.
 
 - Update the verified CodeMode endpoint to **2.6.7** and lock Pi/TUI **1.11.0**
   with **minimatch 11.0.13**. Report Pi's pinned **semver 7.8.5** advisory as

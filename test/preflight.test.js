@@ -21,6 +21,23 @@ const forbiddenContext = {
   executeTool() { assert.fail("no host calls or native delegation"); },
 };
 
+test("Promise.all destructuring can return local Pi names without hiding global reads", async () => {
+  const tool = registeredTool();
+  const code =
+    'const [exts, settings, models, ultraHits] = await Promise.all([1, 2, 3, 4]); ' +
+    'const {text, nested: [image]} = {text: "ok", nested: [5]}; ' +
+    'return {exts, settings, models, ultraHits, text, image};';
+  const result = await tool.execute("locals", { code }, undefined, undefined, { tools: [] });
+  assert.equal(result.details.ok, true, result.content[0].text);
+  assert.deepEqual(JSON.parse(result.content[0].text), {
+    exts: 1, settings: 2, models: 3, ultraHits: 4, text: "ok", image: 5,
+  });
+  const blocked = await tool.execute("free", {
+    code: 'await tools.write({}); const [models] = models.getAvailableOfType("image");',
+  }, undefined, undefined, forbiddenContext);
+  assert.deepEqual(blocked.details.preflight.reasons, ["native-name:models"]);
+});
+
 test("string-length-1000 executes with local text, but an out-of-scope reference blocks all effects", async () => {
   const code = 'let text = ""; for (let i=0;i<1000;i++) text += "a"; return text.length';
   const tool = registeredTool();
