@@ -167,6 +167,8 @@ test("switch and CodeMode constructors stay in OpenCode", () => {
     'return new URLSearchParams();',
     'return new WeakMap();',
     'return new AggregateError([]);',
+    'return new AbortController().signal.aborted;',
+    'return new DOMException("x", "AbortError").name;',
   ]) assert.equal(checkOpenCodeCompatibility(code).reasons[0], "uncertain-constructor", code);
 });
 

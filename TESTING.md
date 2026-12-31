@@ -3,7 +3,7 @@
 ## Requirements and supported range
 
 - Node.js **>= 22.19.0** for CodeMode **2.3.0** and **>= 24** for
-  the locked **2.6.7** runtime (`psychoscript@0.20.0`).
+  the locked **2.7.0** runtime (`psychoscript@0.22.0`).
 - Pi and Pi TUI **>= 0.99.0, < 2.0.0**, with matching versions. The default
   matrix covers the minimum **0.99.0** and the lockfile's current Pi/TUI pair
   (**1.12.0**), while the npm-latest CI lane resolves `@earendil-works/pi-coding-agent@latest`
@@ -17,7 +17,7 @@
 The default `npm ci` tree locks matching **Pi/TUI 1.12.0**. CI also tests the
 minimum Pi/TUI **0.99.0** without narrowing the public **>= 0.99.0, < 2.0.0**
 peer range.
-The checkout lockfile uses CodeMode **2.6.7**. The installer
+The checkout lockfile uses CodeMode **2.7.0**. The installer
 saves an exact selected version in a private npm project; the extension's npm
 range allows that selection, and its runtime allowlist gates guest execution.
 Effect **4.1.0** and Acorn **8.15.0** remain exact pins matching `@opencode/codemode`.
@@ -72,7 +72,7 @@ npm test
 ```
 
 After dependencies are installed, the tests do not install SDKs or use model
-APIs. With the checkout lockfile this tests `@opencode/codemode` **2.6.7** and
+APIs. With the checkout lockfile this tests `@opencode/codemode` **2.7.0** and
 Effect **4.1.0**. Without `PI_OPENCODE_SDK`, the `isolated real Pi SDK session`
 suite explicitly skips.
 The boundary tests include literal 30-second
@@ -108,7 +108,7 @@ This opt-in command installs from npm. For each supported baseline it:
 
 1. Copies only package files, the lockfile, and tests into a unique temp directory.
 2. Runs `npm ci --ignore-scripts` and verifies that the installed Pi/TUI
-   (**1.12.0**) and CodeMode (**2.6.7**) match the lockfile. On Node 22,
+   (**1.12.0**) and CodeMode (**2.7.0**) match the lockfile. On Node 22,
    first pin **2.3.0** in the temporary copy so engine checks remain enabled.
    Restore the copied release files after the audit.
 3. Runs `npm audit --audit-level=moderate` on that default tree, **including

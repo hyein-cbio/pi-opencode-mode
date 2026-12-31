@@ -195,6 +195,51 @@ return {
   });
 });
 
+test("switch lexical bindings stay visible to search", async () => {
+  const code = `switch (1) {
+    case 1:
+      const found = search({ query: "", limit: 1 });
+      return found.items.map((item) => item.path);
+    default:
+      return [];
+  }`;
+  const result = await registeredTool().execute("switch-search", { code }, undefined, undefined, {
+    tools: [{ name: "read", description: "Read", parameters: { type: "object" } }],
+  });
+  assert.equal(result.details.preflight.supported, true);
+  assert.equal(result.details.ok, true, result.content?.[0]?.text);
+  assert.deepEqual(JSON.parse(result.content[0].text), ["tools.read"]);
+});
+
+test("new AbortController and DOMException constructors stay rejected before host effects", async () => {
+  for (const code of [
+    'return new AbortController().signal.aborted;',
+    'return new DOMException("x", "AbortError").name;',
+  ]) {
+    const result = await registeredTool().execute("abort-ctor", {
+      code: 'await tools.write({}); ' + code,
+    }, undefined, undefined, forbiddenContext);
+    assert.deepEqual(result.details.preflight.reasons, ["uncertain-constructor"], code);
+    assert.equal(result.details.error.kind, "NativeCodemodeRequired");
+    assert.deepEqual(result.details.calls, []);
+  }
+});
+
+test("AbortSignal timeout stays endpoint-specific and interruptible", { timeout: 5_000 }, async () => {
+  const installed = installedCodeModeVersion();
+  if (installed === baseline) {
+    assert.equal(await installedCodeModeValue('return typeof AbortSignal;'), "undefined");
+    return;
+  }
+  assert.equal(await installedCodeModeValue('return typeof AbortSignal;'), "function");
+  const runtime = CodeMode.make({ limits: { timeoutMs: 250, maxToolCalls: 2, maxOutputBytes: 1_024 } });
+  const result = await Effect.runPromise(runtime.execute(
+    'const s = AbortSignal.timeout(5000); while (!s.aborted) {} return true;',
+  ));
+  assert.equal(result.ok, false);
+  assert.equal(result.error?.kind, "TimeoutExceeded");
+});
+
 test("String.raw templates preserve shell data and evaluate substitutions without source rewriting", async () => {
   const cases = [
     ['return String.raw`\\bfoo\\s+bar\\b`;', String.raw`\bfoo\s+bar\b`],
