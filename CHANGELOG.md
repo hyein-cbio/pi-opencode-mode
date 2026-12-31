@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Update the verified `@opencode/codemode` endpoint and checkout lockfile from
+  **2.6.7** to **2.7.0**. Keep the **2.3.0** baseline, Effect **4.1.0**, Acorn
+  **8.15.0**, TypeBox **1.3.27**, and matching Pi/TUI **1.12.0**. **2.7.0**
+  depends on `psychoscript@0.22.0` (still Node.js **>= 24**). It still drops
+  custom tool-input `toJSON()` methods. New interpreter globals
+  `AbortController`, `AbortSignal`, and `DOMException` are not added to the
+  constructor allowlist; `new AbortController()` and `new DOMException()` stay
+  rejected. Switch-scope search coverage and an interruptible
+  `AbortSignal.timeout` probe were added.
+
 - Lock development and test peers to Pi/TUI **1.12.0** with **semver 7.8.6**
   and remove the checkout audit exception for GHSA-rfgr-cjwv-66j6. The public
   Pi peer range is unchanged.
